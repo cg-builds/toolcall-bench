@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="672" height="428" viewBox="0 0 672 428" role="img" aria-labelledby="chart-title">
+<rect x="0" y="0" width="672" height="428" fill="#fcfcfb"/>
+<text id="chart-title" x="64" y="32" font-family="sans-serif" font-size="18" font-weight="bold" fill="#0b0b0b">Tool-call pass rate by model, direct vs relay</text>
+<text x="64" y="54" font-family="sans-serif" font-size="12" fill="#52514e">Share of runs scored PASS. 1920 run(s) in total.</text>
+<rect x="64" y="66" width="12" height="12" rx="2" fill="#2a78d6"/>
+<text x="82" y="76" font-family="sans-serif" font-size="12" fill="#0b0b0b">direct</text>
+<rect x="154" y="66" width="12" height="12" rx="2" fill="#eb6834"/>
+<text x="172" y="76" font-family="sans-serif" font-size="12" fill="#0b0b0b">relay</text>
+<line x1="64" x2="648" y1="372" y2="372" stroke="#a8a7a1" stroke-width="1"/>
+<text x="56" y="376" font-family="sans-serif" font-size="11" text-anchor="end" fill="#52514e">0%</text>
+<line x1="64" x2="648" y1="316" y2="316" stroke="#e4e3df" stroke-width="1"/>
+<text x="56" y="320" font-family="sans-serif" font-size="11" text-anchor="end" fill="#52514e">20%</text>
+<line x1="64" x2="648" y1="260" y2="260" stroke="#e4e3df" stroke-width="1"/>
+<text x="56" y="264" font-family="sans-serif" font-size="11" text-anchor="end" fill="#52514e">40%</text>
+<line x1="64" x2="648" y1="204" y2="204" stroke="#e4e3df" stroke-width="1"/>
+<text x="56" y="208" font-family="sans-serif" font-size="11" text-anchor="end" fill="#52514e">60%</text>
+<line x1="64" x2="648" y1="148" y2="148" stroke="#e4e3df" stroke-width="1"/>
+<text x="56" y="152" font-family="sans-serif" font-size="11" text-anchor="end" fill="#52514e">80%</text>
+<line x1="64" x2="648" y1="92" y2="92" stroke="#e4e3df" stroke-width="1"/>
+<text x="56" y="96" font-family="sans-serif" font-size="11" text-anchor="end" fill="#52514e">100%</text>
+<path class="bar" data-model="qwen3-coder:30b" data-condition="direct" d="M92,372 V269.83333333333337 Q92,265.83333333333337 96,265.83333333333337 H132 Q136,265.83333333333337 136,269.83333333333337 V372 Z" fill="#2a78d6"><title>qwen3-coder:30b, direct: 37.9% (n=240)</title></path>
+<text x="114" y="259.83333333333337" font-family="sans-serif" font-size="11" text-anchor="middle" fill="#0b0b0b">37.9%</text>
+<path class="bar" data-model="qwen3-coder:30b" data-condition="relay" d="M138,372 V141.5 Q138,137.5 142,137.5 H178 Q182,137.5 182,141.5 V372 Z" fill="#eb6834"><title>qwen3-coder:30b, relay: 83.8% (n=240)</title></path>
+<text x="160" y="131.5" font-family="sans-serif" font-size="11" text-anchor="middle" fill="#0b0b0b">83.8%</text>
+<text x="137" y="394" font-family="sans-serif" font-size="12" text-anchor="middle" fill="#0b0b0b">qwen3-coder:30b</text>
+<path class="bar" data-model="qwen3.8:27b" data-condition="direct" d="M238,372 V129.83333333333331 Q238,125.83333333333331 242,125.83333333333331 H278 Q282,125.83333333333331 282,129.83333333333331 V372 Z" fill="#2a78d6"><title>qwen3.8:27b, direct: 87.9% (n=240)</title></path>
+<text x="260" y="119.83333333333331" font-family="sans-serif" font-size="11" text-anchor="middle" fill="#0b0b0b">87.9%</text>
+<path class="bar" data-model="qwen3.8:27b" data-condition="relay" d="M284,372 V129.83333333333331 Q284,125.83333333333331 288,125.83333333333331 H324 Q328,125.83333333333331 328,129.83333333333331 V372 Z" fill="#eb6834"><title>qwen3.8:27b, relay: 87.9% (n=240)</title></path>
+<text x="306" y="119.83333333333331" font-family="sans-serif" font-size="11" text-anchor="middle" fill="#0b0b0b">87.9%</text>
+<text x="283" y="394" font-family="sans-serif" font-size="12" text-anchor="middle" fill="#0b0b0b">qwen3.8:27b</text>
+<path class="bar" data-model="gpt-oss:20b" data-condition="direct" d="M384,372 V108.83333333333331 Q384,104.83333333333331 388,104.83333333333331 H424 Q428,104.83333333333331 428,108.83333333333331 V372 Z" fill="#2a78d6"><title>gpt-oss:20b, direct: 95.4% (n=240)</title></path>
+<text x="406" y="98.83333333333331" font-family="sans-serif" font-size="11" text-anchor="middle" fill="#0b0b0b">95.4%</text>
+<path class="bar" data-model="gpt-oss:20b" data-condition="relay" d="M430,372 V108.83333333333331 Q430,104.83333333333331 434,104.83333333333331 H470 Q474,104.83333333333331 474,108.83333333333331 V372 Z" fill="#eb6834"><title>gpt-oss:20b, relay: 95.4% (n=240)</title></path>
+<text x="452" y="98.83333333333331" font-family="sans-serif" font-size="11" text-anchor="middle" fill="#0b0b0b">95.4%</text>
+<text x="429" y="394" font-family="sans-serif" font-size="12" text-anchor="middle" fill="#0b0b0b">gpt-oss:20b</text>
+<path class="bar" data-model="mistral-small3.2:24b" data-condition="direct" d="M530,372 V191.66666666666666 Q530,187.66666666666666 534,187.66666666666666 H570 Q574,187.66666666666666 574,191.66666666666666 V372 Z" fill="#2a78d6"><title>mistral-small3.2:24b, direct: 65.8% (n=240)</title></path>
+<text x="552" y="181.66666666666666" font-family="sans-serif" font-size="11" text-anchor="middle" fill="#0b0b0b">65.8%</text>
+<path class="bar" data-model="mistral-small3.2:24b" data-condition="relay" d="M576,372 V191.66666666666666 Q576,187.66666666666666 580,187.66666666666666 H616 Q620,187.66666666666666 620,191.66666666666666 V372 Z" fill="#eb6834"><title>mistral-small3.2:24b, relay: 65.8% (n=240)</title></path>
+<text x="598" y="181.66666666666666" font-family="sans-serif" font-size="11" text-anchor="middle" fill="#0b0b0b">65.8%</text>
+<text x="575" y="394" font-family="sans-serif" font-size="12" text-anchor="middle" fill="#0b0b0b">mistral-small3.2:24b</text>
+</svg>
