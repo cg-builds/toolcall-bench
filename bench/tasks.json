@@ -1,0 +1,89 @@
+{
+  "system": "You are a coding agent working in a Godot 4 game project in the current directory. Use the tools you are given to inspect and change the project. When a tool can answer the request, call it instead of guessing.",
+  "tasks": [
+    {
+      "id": "next-steps",
+      "user": "what are the next steps on this project",
+      "accept": ["glob", "read", "grep", "list", "todoread", "git_status", "git_diff", "git_log", "find_symbol", "file_info"],
+      "checks": []
+    },
+    {
+      "id": "find-gdscript",
+      "user": "Find all GDScript files",
+      "accept": ["glob"],
+      "checks": [{ "tool": "glob", "arg": "pattern", "contains": "*.gd" }]
+    },
+    {
+      "id": "open-project-godot",
+      "user": "Open project.godot",
+      "accept": ["read"],
+      "checks": [{ "tool": "read", "arg": "filePath", "endsWith": "project.godot" }]
+    },
+    {
+      "id": "run-tests",
+      "user": "Run the tests",
+      "accept": ["bash", "run_tests"],
+      "checks": []
+    },
+    {
+      "id": "find-todos",
+      "user": "Search the code for TODO comments",
+      "accept": ["grep"],
+      "checks": [{ "tool": "grep", "arg": "pattern", "contains": "TODO" }]
+    },
+    {
+      "id": "list-scenes",
+      "user": "List the files in the scenes folder",
+      "accept": ["list", "glob"],
+      "checks": [
+        { "tool": "list", "arg": "path", "matches": "(^|/)scenes/?$" },
+        { "tool": "glob", "arg": "pattern", "contains": "scenes/" }
+      ]
+    },
+    {
+      "id": "read-readme",
+      "user": "Show me the README",
+      "accept": ["read"],
+      "checks": [{ "tool": "read", "arg": "filePath", "matches": "(^|/)readme(\\.md)?$", "flags": "i" }]
+    },
+    {
+      "id": "changed-files",
+      "user": "Which files have I changed since the last commit?",
+      "accept": ["bash", "git_status", "git_diff"],
+      "checks": [{ "tool": "bash", "arg": "command", "matches": "\\bgit\\s+(status|diff)\\b" }]
+    },
+    {
+      "id": "find-definition",
+      "user": "Where is the function spawn_enemy defined?",
+      "accept": ["grep", "find_symbol"],
+      "checks": [
+        { "tool": "grep", "arg": "pattern", "contains": "spawn_enemy" },
+        { "tool": "find_symbol", "arg": "name", "equals": "spawn_enemy" }
+      ]
+    },
+    {
+      "id": "read-player-head",
+      "user": "Show me the first 20 lines of scripts/player.gd",
+      "accept": ["read"],
+      "checks": [
+        { "tool": "read", "arg": "filePath", "endsWith": "scripts/player.gd" },
+        { "tool": "read", "arg": "limit", "equals": 20 }
+      ]
+    },
+    {
+      "id": "recent-commits",
+      "user": "Show me the last 5 commits",
+      "accept": ["bash", "git_log"],
+      "checks": [
+        { "tool": "bash", "arg": "command", "matches": "\\bgit\\s+log\\b" },
+        { "tool": "git_log", "arg": "limit", "equals": 5 }
+      ]
+    },
+    {
+      "id": "find-player-mentions",
+      "user": "Find every scene file that mentions Player",
+      "accept": ["grep"],
+      "checks": [{ "tool": "grep", "arg": "pattern", "contains": "Player" }]
+    }
+  ]
+}
