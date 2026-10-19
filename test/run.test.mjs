@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runBench, parseCli, fileFor } from '../bench/run.mjs';
+import { runBench, parseCli, fileFor, kvCacheTypeFrom } from '../bench/run.mjs';
 
 const RAW = join(fileURLToPath(new URL('.', import.meta.url)), 'fixtures', 'raw');
 const MODEL = 'qwen3-coder:30b';
@@ -63,7 +63,7 @@ beforeEach(() => {
 
 const lines = (file) => readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const quiet = (msgs) => (m) => msgs.push(m);
-const opts = (extra = {}) => ({ models: [MODEL], conditions: ['direct', 'relay'], toolsets: ['small'], temps: [0.7], runs: 2, out, ollamaUrl, relayUrl, ...extra });
+const opts = (extra = {}) => ({ models: [MODEL], conditions: ['direct', 'relay'], toolsets: ['small'], temps: [0.7], runs: 2, out, ollamaUrl, relayUrl, env: {}, ...extra });
 
 test('parseCli: --quick gives 1 run, 1 temperature, small tool set; flags override', () => {
   const q = parseCli(['--quick']);
@@ -104,6 +104,15 @@ test('writes one line per run with all recorded fields, plus variation lines', a
   const variations = all.filter((x) => x.kind === 'variation');
   assert.equal(variations.length, 2 * tasks.length);
   assert.ok(variations.every((v) => v.varied === true && v.distinct === 2 && v.runs === 2));
+  rmSync(out, { recursive: true, force: true });
+});
+
+test('records kvCacheType from OLLAMA_KV_CACHE_TYPE', async () => {
+  assert.equal(kvCacheTypeFrom({}), 'unknown');
+  assert.equal(kvCacheTypeFrom({ OLLAMA_KV_CACHE_TYPE: ' ' }), 'unknown');
+  await runBench(opts({ conditions: ['direct'], runs: 1, env: { OLLAMA_KV_CACHE_TYPE: 'q8_0' }, log: quiet([]) }));
+  const runs = lines(fileFor(out, MODEL)).filter((r) => r.kind === 'run');
+  assert.ok(runs.length > 0 && runs.every((r) => r.kvCacheType === 'q8_0'));
   rmSync(out, { recursive: true, force: true });
 });
 

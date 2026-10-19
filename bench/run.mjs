@@ -31,6 +31,10 @@ const TOOLSETS = ['small', 'large'];
 const NUM_CTX = 16384; // SPEC.md: every run uses this context size
 const PROBE_MS = 5000;
 
+// Ollama does not report the KV cache type over its API; it is the server's OLLAMA_KV_CACHE_TYPE.
+// This reads the runner's environment, which matches the server when both share the user env.
+export const kvCacheTypeFrom = (env) => env.OLLAMA_KV_CACHE_TYPE?.trim() || 'unknown';
+
 const list = (s) => String(s).split(',').map((x) => x.trim()).filter(Boolean);
 
 // Turns CLI arguments into run options. Throws with a readable message on bad input.
@@ -102,6 +106,7 @@ export async function runBench(options) {
   const ollamaUrl = opts.ollamaUrl || process.env.BENCH_OLLAMA_URL || 'http://127.0.0.1:11434';
   const relayUrl = opts.relayUrl || process.env.BENCH_RELAY_URL || 'http://127.0.0.1:11435';
   const timeoutMs = opts.timeoutMs;
+  const kvCacheType = kvCacheTypeFrom(opts.env ?? process.env);
   const summary = { written: 0, skipped: 0, outcomes: {}, ollamaDown: false };
 
   const version = await getJson(new URL('/api/version', ollamaUrl));
@@ -176,7 +181,7 @@ export async function runBench(options) {
               const record = {
                 kind: 'run', at: new Date().toISOString(), model, ...key, seed, ...scored,
                 timings: resp.timings, usage: resp.usage, relayRepaired,
-                ollamaVersion, modelDigest: tag.digest || 'unknown', numCtx: numCtx ?? 'unknown', kvCacheType: 'unknown',
+                ollamaVersion, modelDigest: tag.digest || 'unknown', numCtx: numCtx ?? 'unknown', kvCacheType,
                 outputHash: outputHash(resp), toolCalls: resp.toolCalls, textHead: resp.text.slice(0, 500),
               };
               appendFileSync(file, JSON.stringify(record) + '\n');
