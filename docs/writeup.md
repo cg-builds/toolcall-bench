@@ -1,0 +1,133 @@
+# Which local model can you trust with tool calls?
+
+## Problem
+
+Agent tools like OpenCode depend on the model making real tool calls: a structured `tool_calls` entry the client can run. Local models served by Ollama often get this wrong in a quiet way. They write the call out as text, in their own syntax, and the agent sees a chat reply instead of an action. Nothing crashes. The agent just stops doing anything useful.
+
+I had a small relay that sits between OpenCode and Ollama and repairs one such format: Qwen's `<function=...>` leak. I wanted to know two things. How often does each model make a correct first tool call, and how much does the relay actually help?
+
+## Method
+
+**Models.** Four local models: qwen3-coder:30b (the model the relay was built for), qwen3.8:27b (a newer Qwen), gpt-oss:20b and mistral-small3.2:24b.
+
+**Conditions.** Each request went either directly to Ollama or through the relay. The client talks to Ollama's OpenAI-compatible `/v1/chat/completions` endpoint with streaming on, the same way OpenCode does.
+
+**Tool sets.** A `small` set of core agent tools (glob, read, grep, list, bash) and a `large` set of realistic agent tools written for this repo, including git, todo and symbol tools.
+
+**Temperatures.** 0.1 and 0.7.
+
+**Tasks.** 12 tasks set in a Godot 4 game project, such as "Find all GDScript files" (expects `glob` with a `*.gd` pattern), "Run the tests" (expects `bash`) and the open-ended "what are the next steps on this project" (any read-only tool is fine).
+
+**Runs.** 5 runs per combination, with a fixed seed per run index (seeds 1 to 5). That is 4 models × 2 conditions × 2 tool sets × 2 temperatures × 12 tasks × 5 runs = 1920 runs.
+
+**Scoring.** Each run gets one outcome from its first tool call: `PASS`, `WRONG_TOOL`, `BAD_ARGS`, `LEAKED`, `NO_CALL` or `ERROR`. The README has the definitions. A call the relay repaired counts as a real call.
+
+**Reproducibility.** Every result records the Ollama version, model digest, context size and KV cache type. All runs used Ollama 0.40.6, `numCtx` 16384 and KV cache type `q8_0`. The digests (first 12 characters) were:
+
+| Model | Digest |
+| --- | --- |
+| qwen3-coder:30b | 06c1097efce0 |
+| qwen3.8:27b | aaee06c39dcf |
+| gpt-oss:20b | f38aa0c53da5 |
+| mistral-small3.2:24b | 5a408ab55df5 |
+
+All raw results are committed in `results/raw/`, one JSONL file per model. The tables below come from `results/summary.md`, built by `npm run report`.
+
+## Results
+
+![Tool-call pass rate by model, direct vs relay](../results/chart.svg)
+
+### The headline number
+
+**qwen3-coder:30b goes from 37.9% to 83.8% correct first tool calls when it runs through the relay, a gain of 45.8 percentage points.** Each figure is over 240 runs.
+
+Directly, 129 of its 240 runs (53.8%) leaked the call as Qwen-style XML text. Through the relay, none leaked.
+
+### Ranking without the relay
+
+| Rank | Model | Direct pass rate |
+| --- | --- | --- |
+| 1 | gpt-oss:20b | 95.4% |
+| 2 | qwen3.8:27b | 87.9% |
+| 3 | mistral-small3.2:24b | 65.8% |
+| 4 | qwen3-coder:30b | 37.9% |
+
+For the other three models the relay changed nothing: their pass rates are identical in both conditions. With the relay, qwen3-coder:30b moves from last to third, between qwen3.8:27b and mistral-small3.2:24b.
+
+### How the models fail
+
+Each model fails in its own way, and that matters more than the pass rate when picking a fix.
+
+| Model (direct) | WRONG_TOOL | BAD_ARGS | LEAKED | NO_CALL |
+| --- | --- | --- | --- | --- |
+| qwen3-coder:30b | 20 | 0 | 129 | 0 |
+| qwen3.8:27b | 29 | 0 | 0 | 0 |
+| gpt-oss:20b | 10 | 1 | 0 | 0 |
+| mistral-small3.2:24b | 45 | 6 | 0 | 31 |
+
+There were no `ERROR` outcomes in any condition.
+
+- **qwen3-coder:30b** mostly leaks. When it does make a real call, it sometimes picks the wrong tool.
+- **qwen3.8:27b** never leaks. All 29 of its failures are wrong tools, and they cluster on two tasks: 19 times it answered "read the README" with `glob`, and 10 times it answered "run the tests" with `list`.
+- **gpt-oss:20b** is the most reliable, with 11 failures in 240 runs.
+- **mistral-small3.2:24b** has two problems. In 31 runs (12.9%) it replied with text and no call at all, most often on the find-definition task (11) and the open-project-godot task (9). Its 45 wrong-tool runs mostly used `bash` where a read tool was expected: 17 times on read-readme and 10 times on open-project-godot.
+
+### Tool set effect
+
+Every model passed at least as often with the large tool set as with the small one.
+
+| Model | Condition | small | large |
+| --- | --- | --- | --- |
+| qwen3-coder:30b | direct | 37.5% | 38.3% |
+| qwen3-coder:30b | relay | 73.3% | 94.2% |
+| qwen3.8:27b | direct | 83.3% | 92.5% |
+| gpt-oss:20b | direct | 91.7% | 99.2% |
+| mistral-small3.2:24b | direct | 61.7% | 70.0% |
+
+Each cell is 120 runs. The biggest gap is qwen3-coder:30b through the relay, at 20.9 points. I expected more tools to cause more confusion. One possible reason for the opposite is that the large set includes more specific tools that match some tasks better, but this run does not test that directly.
+
+### Temperature effect
+
+For three of the four models, temperature made little difference: within 3.3 points between 0.1 and 0.7. The exception is qwen3-coder:30b. Directly it did better at 0.7 (44.2%) than at 0.1 (31.7%). Through the relay it did slightly worse at 0.7 (80.8%) than at 0.1 (86.7%).
+
+### What the relay repaired
+
+The relay repaired 130 of qwen3-coder:30b's 240 relay runs, and none for the other models. Of those 130 repairs:
+
+- 112 passed,
+- 14 were a wrong tool,
+- 4 had bad arguments.
+
+So the relay turns a leak into a real call, but it cannot make the model choose the right tool. Through the relay, qwen3-coder:30b had 35 wrong-tool runs, compared with 20 directly. Some calls that were hidden as leaks before turn out to be wrong once they are repaired. Of the 14 repaired wrong-tool runs, 9 were "run the tests" answered with `list`.
+
+### Run-to-run variation
+
+For each combination of model, condition, tool set, temperature and task (96 per model), the runner recorded whether the 5 seeded runs gave different output.
+
+| Model | Varied (of 96) | Varied at t=0.1 (of 48) | Varied at t=0.7 (of 48) |
+| --- | --- | --- | --- |
+| qwen3-coder:30b | 63 | 19 | 44 |
+| qwen3.8:27b | 19 | 3 | 16 |
+| gpt-oss:20b | 37 | 9 | 28 |
+| mistral-small3.2:24b | 66 | 22 | 44 |
+
+qwen3.8:27b is close to deterministic. Even at 0.7 only 16 of its 48 combinations varied, so its 5 runs per combination are less independent than they look.
+
+## Limits
+
+- **First tool call only.** A real agent loop makes many calls in a row. A model that gets the first one right can still go wrong on the third.
+- **12 tasks.** They are all in one kind of project (a Godot 4 game) and all short. A larger and more varied task set could change the ranking.
+- **One machine and one KV cache type.** Every run used the same machine, Ollama 0.40.6 and a `q8_0` KV cache. Other cache types or hardware may give different results.
+- **The relay only fixes one format.** It repairs Qwen's `<function=...>` leak and nothing else. That is why it helps qwen3-coder:30b and does nothing for the others.
+- **qwen3.8:27b barely varies at t=0.7.** Its repeated runs are often identical (32 of 48 combinations did not vary), so its numbers rest on fewer distinct samples than the other models.
+- **The relay adds first-token latency for gpt-oss and qwen3.8.** Median first-token time goes from 53 ms to 357 ms for gpt-oss:20b and from 120 ms to 557 ms for qwen3.8:27b. Median total time barely moves (351 ms to 357 ms, and 600 ms to 602 ms). For qwen3-coder:30b and mistral-small3.2:24b the first-token time is unchanged. These medians leave out each model's first run, which includes loading the model.
+
+## Next steps
+
+Ideas for v2, each driven by a failure type seen in v1:
+
+- **mistral NO_CALL.** Look at the 31 text-only replies from mistral-small3.2:24b and see whether a stronger system prompt or a tool-choice setting fixes them, before any relay work.
+- **mistral WRONG_TOOL.** Most of its wrong calls reach for `bash` to read a file. Test whether clearer tool descriptions in the schema steer it to `read`.
+- **Relay WRONG_TOOL after repair.** The relay could check a repaired call against the task's likely intent, or the benchmark could score multi-turn loops where a wrong first tool can still recover.
+- **Stream the first token through the relay.** For gpt-oss:20b the relay's median first token (357 ms) equals its median total, which suggests the relay holds the response until it is complete. Passing text through as it arrives, and only holding back what looks like a tool call, should remove most of that delay.
+- **Wider coverage.** More tasks, multi-turn runs, and a second KV cache type to see how much the setup changes the ranking.
