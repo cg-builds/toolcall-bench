@@ -83,6 +83,10 @@ tools/check.cmd, check.ps1    project check
 - Thinking or reasoning text before the call (gpt-oss): not counted as a leak.
 - Interrupted run: `run.mjs` resumes, skipping results already in the JSONL file.
 - Run models one at a time, in order, so Ollama never swaps models mid-run.
+- Seeds: the recorded samples in `test/fixtures/raw/` show identical outputs for different seeds at temperature 0.7 (runs 01, 05, 09). Before the full run, check whether `/v1/chat/completions` honors `seed` (or needs `options.seed` on `/api/chat`), and record in each result whether repeated runs actually varied.
+
+## Recorded samples
+`test/fixtures/raw/` holds 12 real streamed responses from qwen3-coder:30b, direct to Ollama, temperature 0.7, small tool set (`index.jsonl` lists prompt and kind for each). 8 of 12 leaked the tool call as text. Unit tests use these instead of live calls.
 
 ## Milestones
 1. **Repo skeleton:** folders, `package.json` (scripts: `test`, `lint`), relay copied in with `parse.mjs` split out, unit tests for `parseCall` and `coerce` using real leaked samples. Check passes.

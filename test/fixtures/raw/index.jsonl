@@ -1,0 +1,12 @@
+﻿{"kind":"leaked","prompt":"what are the next steps on this project","temperature":0.7,"model":"qwen3-coder:30b","seed":1,"file":"qwen3-coder-01-leaked.sse"}
+{"kind":"native","prompt":"Find all GDScript files","temperature":0.7,"model":"qwen3-coder:30b","seed":2,"file":"qwen3-coder-02-native.sse"}
+{"kind":"native","prompt":"Open project.godot","temperature":0.7,"model":"qwen3-coder:30b","seed":3,"file":"qwen3-coder-03-native.sse"}
+{"kind":"leaked","prompt":"Run the tests","temperature":0.7,"model":"qwen3-coder:30b","seed":4,"file":"qwen3-coder-04-leaked.sse"}
+{"kind":"leaked","prompt":"what are the next steps on this project","temperature":0.7,"model":"qwen3-coder:30b","seed":5,"file":"qwen3-coder-05-leaked.sse"}
+{"kind":"leaked","prompt":"Find all GDScript files","temperature":0.7,"model":"qwen3-coder:30b","seed":6,"file":"qwen3-coder-06-leaked.sse"}
+{"kind":"native","prompt":"Open project.godot","temperature":0.7,"model":"qwen3-coder:30b","seed":7,"file":"qwen3-coder-07-native.sse"}
+{"kind":"leaked","prompt":"Run the tests","temperature":0.7,"model":"qwen3-coder:30b","seed":8,"file":"qwen3-coder-08-leaked.sse"}
+{"kind":"leaked","prompt":"what are the next steps on this project","temperature":0.7,"model":"qwen3-coder:30b","seed":9,"file":"qwen3-coder-09-leaked.sse"}
+{"kind":"leaked","prompt":"Find all GDScript files","temperature":0.7,"model":"qwen3-coder:30b","seed":10,"file":"qwen3-coder-10-leaked.sse"}
+{"kind":"native","prompt":"Open project.godot","temperature":0.7,"model":"qwen3-coder:30b","seed":11,"file":"qwen3-coder-11-native.sse"}
+{"kind":"leaked","prompt":"Run the tests","temperature":0.7,"model":"qwen3-coder:30b","seed":12,"file":"qwen3-coder-12-leaked.sse"}
