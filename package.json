@@ -1,0 +1,15 @@
+{
+  "name": "toolcall-bench",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Measures how reliably local Ollama models make correct tool calls, with and without a small repair relay.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "lint": "node tools/lint.mjs",
+    "bench": "node bench/run.mjs",
+    "report": "node bench/report.mjs",
+    "relay": "node relay/toolcall-relay.mjs"
+  }
+}
