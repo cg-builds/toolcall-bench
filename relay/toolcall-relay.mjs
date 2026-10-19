@@ -4,51 +4,19 @@
 // "<function=NAME>...<parameter=KEY>VALUE</parameter>...</function>" in the reply and
 // rebuilds it into a proper OpenAI tool call. Everything else is passed through unchanged.
 // Listens on 127.0.0.1:11435 and forwards to Ollama on 127.0.0.1:11434. No dependencies.
+// Env: QTP_PORT (listen port), QTP_UPSTREAM_PORT (Ollama port), QTP_LOG (log file path, unset = no log).
 import http from 'node:http';
 import { appendFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
+import { parseCall, partialMarkerSuffix } from './parse.mjs';
 
 const UP_HOST = '127.0.0.1';
 const UP_PORT = Number(process.env.QTP_UPSTREAM_PORT || 11434);
 const PORT = Number(process.env.QTP_PORT || 11435);
-const LOG = new URL('./qwen-toolcall-proxy.log', import.meta.url);
-const MARKERS = ['<function=', '<tool_call>'];
+const LOG = process.env.QTP_LOG || ''; // log file path; logging is off when unset
 const stats = { started: new Date().toISOString(), requests: 0, repaired: 0, native: 0 };
 
-const log = (msg) => { try { appendFileSync(LOG, `${new Date().toISOString()} ${msg}\n`); } catch { /* ignore */ } };
-
-function coerce(raw, schema) {
-  const v = raw.replace(/^\r?\n/, '').replace(/\r?\n$/, '');
-  const t = schema?.type;
-  if (t === 'string' || (Array.isArray(t) && t.includes('string'))) return v;
-  const s = v.trim();
-  // The model sometimes writes Python-style literals (True / False / None).
-  if (/^(true|false)$/i.test(s) && (!t || t === 'boolean' || (Array.isArray(t) && t.includes('boolean')))) return s.toLowerCase() === 'true';
-  if (/^(none|null)$/i.test(s)) return null;
-  if (t) { try { return JSON.parse(s); } catch { return v; } }
-  if (/^(-?\d+(\.\d+)?|true|false|null)$/.test(s) || /^[[{]/.test(s)) { try { return JSON.parse(s); } catch { /* keep text */ } }
-  return v;
-}
-
-function parseCall(text, toolsByName) {
-  const m = text.match(/<function=([^>\s]+)\s*>([\s\S]*?)(?:<\/function>|$)/);
-  if (!m) return null;
-  const name = m[1].trim();
-  if (!toolsByName[name]) return null;
-  const props = toolsByName[name]?.function?.parameters?.properties || {};
-  const args = {};
-  const re = /<parameter=([^>\s]+)\s*>([\s\S]*?)<\/parameter>/g;
-  let p;
-  while ((p = re.exec(m[2]))) args[p[1].trim()] = coerce(p[2], props[p[1].trim()]);
-  return { name, args };
-}
-
-// Longest suffix of s that could be the start of a marker (held back until we know).
-function partialMarkerSuffix(s) {
-  let best = 0;
-  for (const mk of MARKERS) for (let n = Math.min(mk.length - 1, s.length); n > best; n--) if (s.endsWith(mk.slice(0, n))) { best = n; break; }
-  return best;
-}
+const log = (msg) => { if (!LOG) return; try { appendFileSync(LOG, `${new Date().toISOString()} ${msg}\n`); } catch { /* ignore */ } };
 
 function forward(req, res, bodyBuf) {
   const up = http.request({ host: UP_HOST, port: UP_PORT, path: req.url, method: req.method,
