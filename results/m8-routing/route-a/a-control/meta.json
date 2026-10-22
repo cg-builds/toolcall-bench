@@ -1,0 +1,31 @@
+{
+  "case": "a-control",
+  "model": "mistral-small3.2-ministral:24b",
+  "task": "find-definition",
+  "toolset": "small",
+  "temperature": 0.1,
+  "seed": 1,
+  "tools": [
+    "glob",
+    "read",
+    "grep",
+    "list",
+    "bash"
+  ],
+  "promptFile": "strict.txt",
+  "promptSha": "c2a7724fb161",
+  "url": "http://127.0.0.1:11434/v1/chat/completions",
+  "ollamaVersion": "0.40.6",
+  "modelDigest": "9706a5fa54ed86a3c57a7638752dbd43acff9080d1f0be512f88aacfe5e9fdef",
+  "startedAt": "2026-10-22T18:37:33.030Z",
+  "totalMs": 1196,
+  "status": 200,
+  "headers": {
+    "content-type": "text/event-stream",
+    "date": "Thu, 22 Oct 2026 18:37:34 GMT",
+    "transfer-encoding": "chunked"
+  },
+  "bytes": 1225,
+  "sha256": "7713b36e306b09427267dff75ca51580cee917776cabd3b66222e89cc41be640",
+  "error": null
+}

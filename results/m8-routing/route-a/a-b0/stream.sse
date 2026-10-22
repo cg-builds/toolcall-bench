@@ -1,0 +1,8 @@
+data: {"id":"chatcmpl-428","object":"chat.completion.chunk","created":1792694263,"model":"mistral-small3.2-ministral:24b","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"role":"assistant","content":"","tool_calls":[{"id":"call_8x02fzjt","index":0,"type":"function","function":{"name":"find_symbol","arguments":"{\"name\":\"spawn_enemy\",\"kind\":\"function\"}"}}]},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-428","object":"chat.completion.chunk","created":1792694263,"model":"mistral-small3.2-ministral:24b","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}
+
+data: {"id":"chatcmpl-428","object":"chat.completion.chunk","created":1792694263,"model":"mistral-small3.2-ministral:24b","system_fingerprint":"fp_ollama","choices":[],"usage":{"prompt_tokens":2022,"prompt_tokens_details":{"cached_tokens":631},"completion_tokens":20,"total_tokens":2042},"timings":{"prompt_n":2022,"prompt_ms":571,"prompt_per_token_ms":0.28239366963402573,"prompt_per_second":3541.155866900175,"predicted_n":20,"predicted_ms":341,"predicted_per_token_ms":17.05,"predicted_per_second":58.651026392961874}}
+
+data: [DONE]
+
