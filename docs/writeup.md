@@ -189,7 +189,7 @@ The first case was empty again on the debug server, which makes three reproducti
 
 ### Why Ollama drops mistral's tool calls (M7)
 
-Read from the Ollama source at tag `v0.40.6` (commit `2476d5e`), with full notes in `results/m7-parser/code-path.md`. On this machine `OLLAMA_GO_TEMPLATE` is true and the model's config names no parser, so `/v1` renders mistral's Go template and uses the generic parser `tools.NewParser` (`server/routes.go:2910-2923`, `:3282-3285`). The path through it:
+Read from the Ollama source at tag `v0.40.6` (commit `2476d5e`), with full notes in `results/m7-parser/code-path.md`. The model's config names no parser and its GGUF has no chat template, and `OLLAMA_GO_TEMPLATE` is not set, so it takes its default of true. As a result, `/v1` renders mistral's Go template and uses the generic parser `tools.NewParser` (`server/routes.go:2922`, `:3282-3285`; corrected in M8, see below). The path through it:
 
 - **Start of a call:** the tag is the first text after `.ToolCalls` in the template, here `[TOOL_CALLS]` (`tools/template.go:17-47`). Once it is seen, everything after it stays in the parser's buffer (`tools/tools.go:61-87`).
 - **Tool name:** the whole name that appears earliest in the buffer wins. A buffer that ends in part of a name only waits for more text (`tools/tools.go:168-225`).
@@ -215,6 +215,62 @@ What is confirmed:
 
 `find_symbol` is the only tool in the large set with a parameter called `name`. Every `find_symbol` call the model writes in the expected form therefore hits this rule, which is consistent with `/v1` never delivering one in 720 runs. c4 also showed `/v1` silently dropping an arguments object that is not valid JSON (`{""}`). That fits `tools/tools.go:276-279`, but it is a single case. M7 changes nothing in the relay or in Ollama.
 
+### Routing mistral around the generic parser (M8)
+
+Two ways around the `tools/tools.go` parser were tested, without changing the relay or Ollama. Full notes are in `results/m8-routing/`.
+
+**A correction first.** M7's notes took the `OLLAMA_GO_TEMPLATE:true` in the M6 debug log to mean the variable was set, and cited the branch that applies when it is (`results/m7-parser/code-path.md`). In fact it was never set. It is not in the User or Machine environment, and the tray app only adds `OLLAMA_HOST`, `OLLAMA_ORIGINS`, `OLLAMA_MODELS`, `OLLAMA_CONTEXT_LENGTH` and `OLLAMA_NO_CLOUD` (`app/server/server.go:244-274`). The `server config` log line prints the variable with its default of true (`envconfig/config.go:177-190`, `:317`), and the same goes for `OLLAMA_VULKAN`. M7's conclusion is unchanged: with no GGUF chat template, the default still means the Go template and the generic parser (`server/routes.go:2922`, `server/images.go:869-871`).
+
+**Route B, `OLLAMA_GO_TEMPLATE=false`, can't carry tool calls for this model.** The GGUF has no `tokenizer.chat_template` (`results/m8-routing/read-gguf.mjs`). With Go templates off, the model gets no `tools` capability (`server/images.go:212-216`, `:451-454`), and Ollama rejects a request with tools before it loads anything (`server/routes.go:274-276`, `:3581-3584`). One live check confirmed this:
+- The setup was a hand-started server with only that variable changed. All 37 server config keys matched the tray server's otherwise.
+- `/api/show` listed `["completion","vision"]`.
+- The M7 b0 request got HTTP 400 "does not support tools" in 10 ms, with no model load.
+- The tray app was then restored and checked: 0.40.6, `tools` back, config unchanged, and auto-update kept off so the pending v0.40.8 update did not install (`results/m8-routing/route-b-results.md`).
+
+**Route A, `PARSER ministral`, uses Ollama's own mistral parser.**
+- **Setup:** a derived model `mistral-small3.2-ministral:24b`, built from a 2-line Modelfile (`bench/modelfiles/`).
+- **What changed:** it reuses all 5 layers, so nothing was downloaded. Its config adds `"parser": "ministral"`. It also drops `architecture`, `os` and `rootfs`, which Ollama's `ConfigV2` never reads (`types/model/config.go:6-27`).
+- **Render gate:** for all 5 case inputs, the base render, the derived render and the M7 Go-order prompt are byte-identical (`route-a/render-check.json`). So the parser is the only change.
+
+The 5 cases, using the M7 requests (`route-a-cases.md`). The raw model output was byte-identical to M6 and M7 in every case:
+
+| Case | Model wrote | Generic parser | ministral parser |
+| --- | --- | --- | --- |
+| control | `grep{"pattern": ..., "include": "*.gd"}` | delivered | delivered |
+| b0 | `find_symbol{"name": "spawn_enemy", "kind": "function"}` | nothing | **delivered** |
+| b1 | `todoread` | nothing | nothing |
+| c1 | `find_symbol{"symbol": ...}` | delivered | delivered |
+| c4 | `todoread{""}` | nothing | **HTTP 500** (invalid JSON) |
+
+**The full grid.** Two 240-run strict grids ran back to back: G1 on the base model as a same-session control, then G2 on the derived model (`results/m8-routing/grid/comparison.md`):
+
+| Run | PASS | WRONG_TOOL | NO_CALL (empty) | ERROR |
+| --- | --- | --- | --- | --- |
+| M5 strict (same day, earlier) | 205 | 15 | 20 (18) | 0 |
+| G1, generic parser | 196 | 21 | 23 (19) | 0 |
+| G2, ministral parser | 200 | 19 | 19 (15) | 2 |
+
+With nothing changed, M5 to G1 moved 15 runs, 14 of them at t=0.7. From G1 to G2, 20 runs changed:
+- **Gained:** all 10 find-definition/large runs went from empty to PASS with `find_symbol`.
+- **Lost:** 6 recent-commits/small runs went from PASS `bash` to empty, 4 of them at t=0.1. Also, 2 find-player-mentions `glob` calls went from WRONG_TOOL to empty.
+- **Errors:** 2 empty replies became HTTP 500 (invalid escapes in a regex string).
+- **Net: +4 PASS.**
+
+**Why the ministral parser drops calls the generic one delivers.** The 8 lost runs reproduced. The base model delivered the same calls in the same minute, and the raw output is a plain `bash{...}` or `glob{...}` (`dropped-results.md`). `/v1` with `logprobs: true` settled the cause, because the ministral path preserves `[ARGS]` as a visible token (`llm/llama_server.go:1840`, `model/parsers/ministral.go:67-74`):
+- In all 8 dropped runs, the model wrote `[TOOL_CALLS]bash{"command":...}` with **no `[ARGS]`**.
+- In the delivered control it wrote `[TOOL_CALLS]bash[ARGS]{...}`.
+
+The ministral parser only reads the arguments after `[ARGS]` and ignores the end of the stream (`ministral.go:220-234`, `:275`). The generic parser doesn't need `[ARGS]` (`v1-logprobs-results.md`). So each parser silently drops a different kind of call this model writes:
+
+| Model writes | Generic parser | ministral parser |
+| --- | --- | --- |
+| `name[ARGS]{...}` with a top-level `name` key | dropped | delivered |
+| `name{...}` with no `[ARGS]` | delivered | dropped |
+| `name` with no arguments | dropped | dropped |
+| arguments that aren't valid JSON | dropped silently | HTTP 500 |
+
+Still open: for one control run, at the same seed and with the same prompt bytes, only the ministral run wrote `[ARGS]` (27 tokens against 26). No captured file shows why. M8 changes nothing in the relay or in Ollama. The derived model stays installed for reproduction.
+
 ## Limits
 
 - **First tool call only.** A real agent loop makes many calls in a row. A model that gets the first one right can still go wrong on the third.
@@ -228,7 +284,7 @@ What is confirmed:
 
 Ideas for v2, each driven by a failure type seen in v1:
 
-- **mistral NO_CALL.** Done in M5 and measured above; M6 and M7 traced the empty replies to Ollama's tool parser, and nothing is fixed yet. The v1 note follows. Look at the 31 text-only replies from mistral-small3.2:24b and see whether a stronger system prompt or a tool-choice setting fixes them, before any relay work.
+- **mistral NO_CALL.** Done in M5 and measured above. M6 and M7 traced the empty replies to Ollama's tool parser, and M8 showed that switching to Ollama's mistral parser fixes one drop rule but adds another (+4 PASS net), so nothing is fully fixed yet. The v1 note follows. Look at the 31 text-only replies from mistral-small3.2:24b and see whether a stronger system prompt or a tool-choice setting fixes them, before any relay work.
 - **mistral WRONG_TOOL.** Most of its wrong calls reach for `bash` to read a file. Test whether clearer tool descriptions in the schema steer it to `read`.
 - **Relay WRONG_TOOL after repair.** The relay could check a repaired call against the task's likely intent, or the benchmark could score multi-turn loops where a wrong first tool can still recover.
 - **Pass reasoning through the relay.** Done in M3 and measured in the M4 rerun above. The v1 note follows. The relay already streams answer text as it arrives and only holds back what could be a tool call. It drops reasoning chunks, though, which is why the first token for gpt-oss:20b through the relay (357 ms median) is no earlier than its total (357 ms). Forwarding reasoning chunks unchanged should bring the first token back near the direct figure, and it would also give agents like OpenCode the thinking text they currently lose.
