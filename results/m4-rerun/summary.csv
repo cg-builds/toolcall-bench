@@ -1,0 +1,17 @@
+model,condition,toolset,temperature,n,PASS,WRONG_TOOL,BAD_ARGS,LEAKED,NO_CALL,ERROR,pass_rate,repaired,median_first_token_ms,median_total_ms
+qwen3.8:27b,direct,small,0.1,60,50,10,0,0,0,0,0.8333,0,120,694
+qwen3.8:27b,direct,small,0.7,60,50,10,0,0,0,0,0.8333,0,110,651
+qwen3.8:27b,direct,large,0.1,60,55,5,0,0,0,0,0.9167,0,119,571
+qwen3.8:27b,direct,large,0.7,60,56,4,0,0,0,0,0.9333,0,115,558
+qwen3.8:27b,relay,small,0.1,60,49,10,0,0,0,1,0.8167,0,108,653
+qwen3.8:27b,relay,small,0.7,60,50,10,0,0,0,0,0.8333,0,112,650
+qwen3.8:27b,relay,large,0.1,60,55,5,0,0,0,0,0.9167,0,123,573
+qwen3.8:27b,relay,large,0.7,60,56,4,0,0,0,0,0.9333,0,116,564
+gpt-oss:20b,direct,small,0.1,60,55,5,0,0,0,0,0.9167,0,45,362
+gpt-oss:20b,direct,small,0.7,60,53,7,0,0,0,0,0.8833,0,44,395
+gpt-oss:20b,direct,large,0.1,60,60,0,0,0,0,0,1.0000,0,47,327
+gpt-oss:20b,direct,large,0.7,60,60,0,0,0,0,0,1.0000,0,47,343
+gpt-oss:20b,relay,small,0.1,60,56,4,0,0,0,0,0.9333,0,45,366
+gpt-oss:20b,relay,small,0.7,60,56,3,1,0,0,0,0.9333,0,45,385
+gpt-oss:20b,relay,large,0.1,60,60,0,0,0,0,0,1.0000,0,47,322
+gpt-oss:20b,relay,large,0.7,60,60,0,0,0,0,0,1.0000,0,47,326

@@ -113,6 +113,21 @@ For each combination of model, condition, tool set, temperature and task (96 per
 
 qwen3.8:27b is close to deterministic. Even at 0.7 only 16 of its 48 combinations varied, so its 5 runs per combination are less independent than they look.
 
+### Relay update: reasoning passthrough (M4 rerun)
+
+After v1 the relay was changed to pass reasoning chunks through unchanged (milestone M3). To measure that, gpt-oss:20b and qwen3.8:27b ran again on the full grid, direct and through the new relay: 960 runs with the same Ollama 0.40.6, the same model digests and the same `q8_0` KV cache. The results are in `results/m4-rerun/`; the v1 results in `results/raw/` are unchanged.
+
+| Model | Condition | Median first token | Median total |
+| --- | --- | --- | --- |
+| qwen3.8:27b | direct | 117 ms | 609 ms |
+| qwen3.8:27b | relay | 116 ms | 608 ms |
+| gpt-oss:20b | direct | 47 ms | 350 ms |
+| gpt-oss:20b | relay | 46 ms | 350 ms |
+
+Through the relay, first-token time now matches direct for both models. In v1 it was 357 ms against 53 ms for gpt-oss:20b and 557 ms against 120 ms for qwen3.8:27b. This supports the v1 explanation that the delay came from the dropped reasoning chunks. As in v1, the medians leave out each model's first run.
+
+Pass rates in the rerun: qwen3.8:27b 87.9% direct and 87.5% through the relay, gpt-oss:20b 95.0% and 96.7% (240 runs each). The relay repaired 0 of the 480 relay runs, so these gaps do not come from repairs; repeated runs varied in 20 of 96 combinations for qwen3.8:27b and 39 of 96 for gpt-oss:20b. The qwen3.8:27b relay figure includes the rerun's only `ERROR`, one run that hit the 120 s timeout.
+
 ## Limits
 
 - **First tool call only.** A real agent loop makes many calls in a row. A model that gets the first one right can still go wrong on the third.
@@ -120,7 +135,7 @@ qwen3.8:27b is close to deterministic. Even at 0.7 only 16 of its 48 combination
 - **One machine and one KV cache type.** Every run used the same machine, Ollama 0.40.6 and a `q8_0` KV cache. Other cache types or hardware may give different results.
 - **The relay only fixes one format.** It repairs Qwen's `<function=...>` leak and nothing else. That is why it helps qwen3-coder:30b and does nothing for the others.
 - **qwen3.8:27b barely varies at t=0.7.** Its repeated runs are often identical (32 of 48 combinations did not vary), so its numbers rest on fewer distinct samples than the other models.
-- **The relay adds first-token latency for gpt-oss and qwen3.8.** Median first-token time goes from 53 ms to 357 ms for gpt-oss:20b and from 120 ms to 557 ms for qwen3.8:27b. Median total time barely moves (351 ms to 357 ms, and 600 ms to 602 ms). For qwen3-coder:30b and mistral-small3.2:24b the first-token time is unchanged. The cause is in the relay code, not in any extra delay: in streaming mode it forwards only answer text and tool-call chunks, and drops reasoning chunks. The client counts a reasoning chunk as the first token, so for a model that thinks before it answers, the first token through the relay is the first answer or call chunk instead. The raw results do not store reasoning text, so this explanation comes from reading the code, not from the data. These medians leave out each model's first run, which includes loading the model.
+- **The v1 relay added first-token latency for gpt-oss and qwen3.8 (fixed in M3, see the M4 rerun above).** Median first-token time goes from 53 ms to 357 ms for gpt-oss:20b and from 120 ms to 557 ms for qwen3.8:27b. Median total time barely moves (351 ms to 357 ms, and 600 ms to 602 ms). For qwen3-coder:30b and mistral-small3.2:24b the first-token time is unchanged. The cause is in the relay code, not in any extra delay: in streaming mode it forwards only answer text and tool-call chunks, and drops reasoning chunks. The client counts a reasoning chunk as the first token, so for a model that thinks before it answers, the first token through the relay is the first answer or call chunk instead. The raw results do not store reasoning text, so this explanation comes from reading the code, not from the data. These medians leave out each model's first run, which includes loading the model.
 
 ## Next steps
 
@@ -129,5 +144,5 @@ Ideas for v2, each driven by a failure type seen in v1:
 - **mistral NO_CALL.** Look at the 31 text-only replies from mistral-small3.2:24b and see whether a stronger system prompt or a tool-choice setting fixes them, before any relay work.
 - **mistral WRONG_TOOL.** Most of its wrong calls reach for `bash` to read a file. Test whether clearer tool descriptions in the schema steer it to `read`.
 - **Relay WRONG_TOOL after repair.** The relay could check a repaired call against the task's likely intent, or the benchmark could score multi-turn loops where a wrong first tool can still recover.
-- **Pass reasoning through the relay.** The relay already streams answer text as it arrives and only holds back what could be a tool call. It drops reasoning chunks, though, which is why the first token for gpt-oss:20b through the relay (357 ms median) is no earlier than its total (357 ms). Forwarding reasoning chunks unchanged should bring the first token back near the direct figure, and it would also give agents like OpenCode the thinking text they currently lose.
+- **Pass reasoning through the relay.** Done in M3 and measured in the M4 rerun above. The v1 note follows. The relay already streams answer text as it arrives and only holds back what could be a tool call. It drops reasoning chunks, though, which is why the first token for gpt-oss:20b through the relay (357 ms median) is no earlier than its total (357 ms). Forwarding reasoning chunks unchanged should bring the first token back near the direct figure, and it would also give agents like OpenCode the thinking text they currently lose.
 - **Wider coverage.** More tasks, multi-turn runs, and a second KV cache type to see how much the setup changes the ranking.
