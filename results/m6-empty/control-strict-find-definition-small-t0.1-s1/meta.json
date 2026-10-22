@@ -1,0 +1,24 @@
+{
+  "case": "control-strict-find-definition-small-t0.1-s1",
+  "model": "mistral-small3.2:24b",
+  "task": "find-definition",
+  "toolset": "small",
+  "temperature": 0.1,
+  "seed": 1,
+  "promptFile": "strict.txt",
+  "promptSha": "c2a7724fb161",
+  "url": "http://127.0.0.1:11434/v1/chat/completions",
+  "ollamaVersion": "0.40.6",
+  "modelDigest": "5a408ab55df5c1b5cf46533c368813b30bf9e4d8fc39263bf2a3338cfa3b895b",
+  "startedAt": "2026-10-22T05:43:00.355Z",
+  "totalMs": 912,
+  "status": 200,
+  "headers": {
+    "content-type": "text/event-stream",
+    "date": "Thu, 22 Oct 2026 05:43:01 GMT",
+    "transfer-encoding": "chunked"
+  },
+  "bytes": 1197,
+  "sha256": "db8e024df52f14b83a77b444ef02dc09ad21366f0ee3de257edc17475a1b3d89",
+  "error": null
+}

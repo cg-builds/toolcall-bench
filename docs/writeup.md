@@ -139,7 +139,7 @@ In v1, mistral-small3.2:24b answered with text instead of a tool call in 62 runs
 | asks a question or for a go-ahead | 0 | 0 | 4 | 0 | 2 | 2 | 4 | 4 | 8 |
 | lists steps instead of acting | 2 | 0 | 6 | 0 | 0 | 0 | 4 | 4 | 8 |
 
-Most "no tools" replies come from "Open project.godot", which the model reads as launching the Godot editor. The 22 empty replies used 20 to 33 completion tokens but returned no text and no tool call, so they look like output lost in parsing rather than a choice the model made; that cause is pending.
+Most "no tools" replies come from "Open project.godot", which the model reads as launching the Godot editor. The 22 empty replies used 20 to 33 completion tokens but returned no text and no tool call, so they look like output lost in parsing rather than a choice the model made. M6 confirmed this for the two cases it could reproduce: the model wrote a tool call, and Ollama's `/v1` stream delivered nothing. Why Ollama drops those calls is still open.
 
 A stronger system prompt (`bench/prompts/strict.txt`, sha256 `c2a7724fb161`) keeps the v1 text and adds three rules aimed at the first, third and fourth categories: you do have the tools, "open" or "show" a file means read it, and act now without listing steps or asking first. The tasks and tool sets are unchanged. mistral then ran direct on the full grid twice on the same day with the same Ollama 0.40.6, model digest and `q8_0` KV cache: once with the v1 prompt (`results/m5-mistral/baseline/`) and once with the new one (`results/m5-mistral/strict/`), 240 runs each.
 
@@ -151,6 +151,38 @@ A stronger system prompt (`bench/prompts/strict.txt`, sha256 `c2a7724fb161`) kee
 The prompt changed more than NO_CALL. WRONG_TOOL fell from 47 to 15, mostly because the baseline's 27 `bash` calls for open-project-godot and read-readme went to 0 and those two tasks rose from 1 to 38 PASS, and BAD_ARGS fell from 4 to 0 (all four were find-todos). NO_CALL fell from 31 to 20, but its makeup changed: replies saying "no tools" dropped from 12 to 2 and the asking and step-listing replies from 9 to 0, while empty replies rose from 10 to 18. next-steps still failed 5 times, now with empty replies instead of questions, and find-definition stayed at 12 NO_CALL. One task got worse: find-player-mentions went from 10 to 6 PASS, with WRONG_TOOL (`glob` instead of `grep`) up from 10 to 13 and one new NO_CALL. Repeated runs varied in 32 of 48 combinations with the v1 prompt and 22 of 48 with the strict one, so small per-task changes like this one may be run-to-run noise.
 
 A single recorded request (`results/m5-mistral/tool-choice/`) checked whether Ollama 0.40.6 honors `tool_choice` on `/v1/chat/completions`: forcing `glob` returned HTTP 200 with no tool call and the usual refusal text, so it had no visible effect. M5 does not build on it.
+
+### Where mistral's empty replies go (M6)
+
+An empty reply is a run with no text and no tool call that still used completion tokens. Every one in the M5 data was direct and scored NO_CALL (`results/m6-empty/step1/`, no live calls). "5/5" marks a combination that was empty in every repeated run:
+
+| Prompt | Task | Tool set | Temp | Empty / runs | Seeds | completion_tokens |
+| --- | --- | --- | --- | --- | --- | --- |
+| v1 | find-definition | small | 0.7 | 1/5 | 3 | 35 |
+| v1 | find-definition | large | 0.1 | 5/5 | 1 to 5 | 20 each |
+| v1 | find-definition | large | 0.7 | 4/5 | 2 to 5 | 20 each |
+| **v1 total** | | | | **10** | | |
+| strict | find-definition | small | 0.7 | 2/5 | 3, 5 | 40, 41 |
+| strict | find-definition | large | 0.1 | 5/5 | 1 to 5 | 20 each |
+| strict | find-definition | large | 0.7 | 5/5 | 1 to 5 | 20 each |
+| strict | next-steps | large | 0.1 | 5/5 | 1 to 5 | 6 each |
+| strict | find-player-mentions | large | 0.7 | 1/5 | 2 | 19 |
+| **strict total** | | | | **18** | | |
+
+The earlier v1 run in `results/raw/` has the same pattern in its 22 empty replies, in direct and relay alike. That includes find-definition with the large tool set at t=0.1, which is empty 5/5 at 20 tokens. So the case reproduces across separate benchmark runs and does not depend on the prompt.
+
+`bench/capture.mjs` sends the same request body as `bench/run.mjs` and saves the raw stream bytes next to it. To see what the model itself wrote, the same prompt went to `/api/generate` with `raw: true`, rendered from mistral's template in `/api/show`. The first attempt did not reproduce `/v1`: the prompt came out 3 to 16 tokens longer. Ollama's debug log (`OLLAMA_DEBUG=1`, one restart for this session) showed both prompts at 9154 characters but tokenized differently. That pointed to key order: Ollama writes the tools JSON in its Go struct order, not the order in the request. With the tools JSON in that order, the raw request matched `/v1` exactly for the PASS control: 644 prompt tokens, 41 completion tokens, the same `grep` call. That is the method used below. It hides control tokens such as `[TOOL_CALLS]`; `logprobs` shows that 3 generated tokens are hidden in every case, the control included.
+
+Three empty cases were captured with the strict prompt, direct, seed 1, plus the control (`results/m6-empty/findings.md`):
+
+| Case | Model wrote (raw) | `/v1` stream delivered | Category |
+| --- | --- | --- | --- |
+| find-definition, large, t=0.1 | `find_symbol{"name": "spawn_enemy", "kind": "function"}`, 20 tokens | nothing; `finish_reason: "stop"`, 20 completion tokens | complete, valid tool call that the stream drops |
+| next-steps, large, t=0.1 | `todoread` with no arguments object, 6 tokens | nothing; `finish_reason: "stop"`, 6 completion tokens | tool call with no arguments object that the stream drops |
+| find-definition, large, t=0.7 | not run | text, then a `grep` call, 110 tokens | not reproduced (it was empty in M5 with the same seed) |
+| control: find-definition, small, t=0.1 | `grep{...}`, 41 tokens | the same `grep` call, 41 tokens | PASS, as in M5 |
+
+The first case was empty again on the debug server, which makes three reproductions. In 720 earlier large-set runs, `/v1` delivered `todoread` 27 times, each with a JSON arguments object (`{}` at least), and never delivered `find_symbol`. So the empty replies are tool calls the model did write, lost between model output and the `/v1` stream. Still unknown: which code in Ollama drops them, why `find_symbol` with arguments that fit its schema is dropped while `grep` in the same shape arrives, and whether the missing arguments object is what drops `todoread`.
 
 ## Limits
 
