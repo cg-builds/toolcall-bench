@@ -1,0 +1,59 @@
+{
+  "case": "c1-find-definition-large-param-symbol",
+  "at": "2026-10-22T06:15:01.486Z",
+  "toolsOrder": "go",
+  "verdict": {
+    "samePromptTokens": true,
+    "rawPromptTokens": 2022,
+    "v1PromptTokens": 2022,
+    "rawEvalCount": 20,
+    "v1CompletionTokens": 20
+  },
+  "raw": {
+    "request": {
+      "model": "mistral-small3.2:24b",
+      "prompt": "[SYSTEM_PROMPT]You are a coding agent working in a Godot 4 game project in the current directory. Use the tools you are given to inspect and change the project. When a tool can answer the request, call it instead of guessing.\n\nYou have real access to the project files through these tools. Never say you cannot open, read, list or run things: you can, by calling a tool.\n\"Open\", \"show\" or \"display\" a file means read it with the read tool. It does not mean launching the Godot editor.\nAct now. Do not describe the steps you would take, and do not ask for permission or more details first. Make the first tool call right away; if the request is broad, start by looking at the project with a tool.[/SYSTEM_PROMPT][AVAILABLE_TOOLS][{\"type\":\"function\",\"function\":{\"name\":\"glob\",\"description\":\"Find files whose path matches a glob pattern such as \\\"**/*.ts\\\". Returns the matching paths, most recently modified first.\",\"parameters\":{\"type\":\"object\",\"required\":[\"pattern\"],\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Directory to search in. Defaults to the project root.\"},\"pattern\":{\"type\":\"string\",\"description\":\"Glob pattern to match against file paths.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"read\",\"description\":\"Read a text file and return its lines with line numbers. Use offset and limit to read part of a long file.\",\"parameters\":{\"type\":\"object\",\"required\":[\"filePath\"],\"properties\":{\"filePath\":{\"type\":\"string\",\"description\":\"Path of the file to read.\"},\"limit\":{\"type\":\"integer\",\"description\":\"Maximum number of lines to return.\"},\"offset\":{\"type\":\"integer\",\"description\":\"Line number to start from (0 based).\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"grep\",\"description\":\"Search file contents with a regular expression. Returns matching file paths and lines.\",\"parameters\":{\"type\":\"object\",\"required\":[\"pattern\"],\"properties\":{\"include\":{\"type\":\"string\",\"description\":\"Only search files matching this glob, for example \\\"*.gd\\\".\"},\"path\":{\"type\":\"string\",\"description\":\"Directory to search in. Defaults to the project root.\"},\"pattern\":{\"type\":\"string\",\"description\":\"Regular expression to search for.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"list\",\"description\":\"List the files and folders in a directory.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"ignore\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Glob patterns to leave out.\"},\"path\":{\"type\":\"string\",\"description\":\"Directory to list. Defaults to the project root.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"bash\",\"description\":\"Run a shell command in the project directory and return its output.\",\"parameters\":{\"type\":\"object\",\"required\":[\"command\"],\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"The command to run.\"},\"description\":{\"type\":\"string\",\"description\":\"A few words saying what the command does.\"},\"timeout\":{\"type\":\"integer\",\"description\":\"Timeout in milliseconds.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"edit\",\"description\":\"Replace an exact piece of text in a file with new text.\",\"parameters\":{\"type\":\"object\",\"required\":[\"filePath\",\"oldString\",\"newString\"],\"properties\":{\"filePath\":{\"type\":\"string\",\"description\":\"Path of the file to change.\"},\"newString\":{\"type\":\"string\",\"description\":\"Text to put in its place.\"},\"oldString\":{\"type\":\"string\",\"description\":\"Exact text to replace.\"},\"replaceAll\":{\"type\":\"boolean\",\"description\":\"Replace every occurrence instead of requiring a single match.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"write\",\"description\":\"Create a file, or overwrite it, with the given content.\",\"parameters\":{\"type\":\"object\",\"required\":[\"filePath\",\"content\"],\"properties\":{\"content\":{\"type\":\"string\",\"description\":\"Full content of the file.\"},\"filePath\":{\"type\":\"string\",\"description\":\"Path of the file to write.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"webfetch\",\"description\":\"Download a web page and return its content.\",\"parameters\":{\"type\":\"object\",\"required\":[\"url\"],\"properties\":{\"format\":{\"type\":\"string\",\"description\":\"Format to return the page in.\",\"enum\":[\"text\",\"markdown\",\"html\"]},\"url\":{\"type\":\"string\",\"description\":\"Address of the page.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"websearch\",\"description\":\"Search the web and return the top results.\",\"parameters\":{\"type\":\"object\",\"required\":[\"query\"],\"properties\":{\"limit\":{\"type\":\"integer\",\"description\":\"Maximum number of results.\"},\"query\":{\"type\":\"string\",\"description\":\"What to search for.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"todowrite\",\"description\":\"Replace the task list for the current session.\",\"parameters\":{\"type\":\"object\",\"required\":[\"todos\"],\"properties\":{\"todos\":{\"type\":\"array\",\"items\":{\"properties\":{\"content\":{\"description\":\"What the task is.\",\"type\":\"string\"},\"status\":{\"enum\":[\"pending\",\"in_progress\",\"completed\"],\"type\":\"string\"}},\"required\":[\"content\",\"status\"],\"type\":\"object\"},\"description\":\"The full task list.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"todoread\",\"description\":\"Return the task list for the current session.\",\"parameters\":{\"type\":\"object\",\"properties\":{}}}},{\"type\":\"function\",\"function\":{\"name\":\"task\",\"description\":\"Hand a self-contained piece of work to a helper agent and return its report.\",\"parameters\":{\"type\":\"object\",\"required\":[\"description\",\"prompt\"],\"properties\":{\"agent\":{\"type\":\"string\",\"description\":\"Which helper to use.\"},\"description\":{\"type\":\"string\",\"description\":\"Three to five words naming the work.\"},\"prompt\":{\"type\":\"string\",\"description\":\"Full instructions for the helper.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"git_status\",\"description\":\"Show which files are modified, staged or untracked.\",\"parameters\":{\"type\":\"object\",\"properties\":{}}}},{\"type\":\"function\",\"function\":{\"name\":\"git_diff\",\"description\":\"Show line changes in the working tree or the staging area.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Limit the diff to this path.\"},\"staged\":{\"type\":\"boolean\",\"description\":\"Show staged changes instead of unstaged ones.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"git_log\",\"description\":\"Show recent commits.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"limit\":{\"type\":\"integer\",\"description\":\"Number of commits to show.\"},\"path\":{\"type\":\"string\",\"description\":\"Only commits touching this path.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"git_commit\",\"description\":\"Commit the staged changes.\",\"parameters\":{\"type\":\"object\",\"required\":[\"message\"],\"properties\":{\"all\":{\"type\":\"boolean\",\"description\":\"Stage every tracked change first.\"},\"message\":{\"type\":\"string\",\"description\":\"Commit message.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"run_tests\",\"description\":\"Run the project test suite and return the results.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"filter\":{\"type\":\"string\",\"description\":\"Only run tests whose name matches this text.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"lint\",\"description\":\"Run the project linter.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"fix\":{\"type\":\"boolean\",\"description\":\"Apply automatic fixes.\"},\"path\":{\"type\":\"string\",\"description\":\"File or folder to lint. Defaults to the whole project.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"format\",\"description\":\"Format source files with the project formatter.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File or folder to format. Defaults to the whole project.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"find_symbol\",\"description\":\"Find where a function, class, variable or signal is defined.\",\"parameters\":{\"type\":\"object\",\"required\":[\"symbol\"],\"properties\":{\"kind\":{\"type\":\"string\",\"description\":\"Kind of symbol to look for.\",\"enum\":[\"function\",\"class\",\"variable\",\"signal\",\"any\"]},\"symbol\":{\"type\":\"string\",\"description\":\"Name of the symbol.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"file_info\",\"description\":\"Return the size, type and modification time of a file or folder.\",\"parameters\":{\"type\":\"object\",\"required\":[\"path\"],\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to inspect.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"move_file\",\"description\":\"Move or rename a file or folder.\",\"parameters\":{\"type\":\"object\",\"required\":[\"from\",\"to\"],\"properties\":{\"from\":{\"type\":\"string\",\"description\":\"Current path.\"},\"to\":{\"type\":\"string\",\"description\":\"New path.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"delete_file\",\"description\":\"Delete a file.\",\"parameters\":{\"type\":\"object\",\"required\":[\"path\"],\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path of the file to delete.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"make_dir\",\"description\":\"Create a folder, including missing parent folders.\",\"parameters\":{\"type\":\"object\",\"required\":[\"path\"],\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Folder to create.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"ask_user\",\"description\":\"Ask the user a question and wait for the answer.\",\"parameters\":{\"type\":\"object\",\"required\":[\"question\"],\"properties\":{\"options\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Suggested answers.\"},\"question\":{\"type\":\"string\",\"description\":\"The question to ask.\"}}}}}][/AVAILABLE_TOOLS][INST]Where is the function spawn_enemy defined?[/INST]",
+      "raw": true,
+      "stream": false,
+      "options": {
+        "temperature": 0.1,
+        "seed": 1
+      }
+    },
+    "status": 200,
+    "response": {
+      "model": "mistral-small3.2:24b",
+      "created_at": "2026-10-22T06:15:01.4843387Z",
+      "response": "find_symbol{\"symbol\": \"spawn_enemy\", \"kind\": \"function\"}",
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 409269500,
+      "load_duration": 3500700,
+      "prompt_eval_count": 2022,
+      "prompt_eval_cached_count": 2021,
+      "prompt_eval_duration": 21158000,
+      "eval_count": 20,
+      "eval_duration": 382711000
+    },
+    "error": null
+  },
+  "v1": {
+    "text": "",
+    "toolCalls": [
+      {
+        "name": "find_symbol",
+        "arguments": "{\"symbol\":\"spawn_enemy\",\"kind\":\"function\"}"
+      }
+    ],
+    "finishReason": "tool_calls",
+    "usage": {
+      "prompt_tokens": 2022,
+      "prompt_tokens_details": {
+        "cached_tokens": 1658
+      },
+      "completion_tokens": 20,
+      "total_tokens": 2042
+    },
+    "badLines": 0
+  }
+}
