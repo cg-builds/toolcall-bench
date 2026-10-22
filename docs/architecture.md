@@ -117,7 +117,7 @@ sequenceDiagram
 
 Two details matter for the results:
 
-- The relay forwards only `content` and `tool_calls` deltas. Reasoning deltas (`reasoning`, `reasoning_content` or `thinking`, which the client reads as thinking text) are not passed on, so through the relay the client's first token is the first answer or call chunk, not the first thinking chunk.
+- Reasoning deltas (`reasoning`, `reasoning_content` or `thinking`, which the client reads as thinking text) pass through the relay unchanged and are never searched for a leaked call, so through the relay the client's first token is the first thinking chunk, as it is directly. The v1 relay dropped them; milestone M3 changed that and the M4 rerun in `results/m4-rerun/` measured the effect.
 - After a repaired call the relay discards further text, and stops reading from Ollama once more than 4000 characters have been dropped.
 
 ## Runner pipeline
