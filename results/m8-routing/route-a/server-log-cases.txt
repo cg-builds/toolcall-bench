@@ -1,0 +1,245 @@
+[GIN] 2026/10/22 - 14:37:32 | 200 |            0s |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/10/22 - 14:37:33 | 200 |      27.502ms |       127.0.0.1 | GET      "/api/tags"
+srv  server_strea: conv_id= (empty=1)
+slot get_availabl: id  0 | task -1 |  - skipping, slot is empty
+slot get_availabl: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+srv  get_availabl: updating prompt cache
+srv          load:  - looking for better prompt, base f_keep = -1.000, f_sim = 0.000
+srv        update:  - cache state: 0 prompts, 0.000 MiB (limits: 8192.000 MiB, 16384 tokens, 8589934592 est)
+srv  get_availabl: prompt cache update took 0.11 ms
+slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> ?top-p -> ?min-p -> ?xtc -> temp-ext -> dist 
+slot launch_slot_: id  0 | task -1 | sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 40, top_p = 1.000, min_p = 0.000, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.100
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+slot   operator(): id  0 | task 0 | new prompt, n_ctx_slot = 16384, n_keep = 4, task.n_tokens = 644
+slot   operator(): id  0 | task 0 | cached n_tokens = 0, memory_seq_rm [0, end)
+slot   operator(): id  0 | task 0 | cached n_tokens = 512, memory_seq_rm [512, end)
+slot init_sampler: id  0 | task 0 | init sampler, took 0.05 ms, tokens: text = 644, total = 644
+slot print_timing: id  0 | task 0 | prompt eval time =     435.93 ms /   644 tokens (    0.68 ms per token,  1477.29 tokens per second)
+slot print_timing: id  0 | task 0 |        eval time =     737.58 ms /    41 tokens (   18.44 ms per token,    54.23 tokens per second)
+slot print_timing: id  0 | task 0 |       total time =    1173.51 ms /   685 tokens
+slot print_timing: id  0 | task 0 |    graphs reused =         40
+slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+slot      release: id  0 | task 0 | stop processing: n_tokens = 684, truncated = 0
+srv  update_slots: all slots are idle
+[GIN] 2026/10/22 - 14:37:34 | 200 |    1.1919556s |       127.0.0.1 | POST     "/v1/chat/completions"
+srv  server_strea: conv_id= (empty=1)
+slot get_availabl: id  0 | task -1 |  - checking sim = 1.000 (644/644) > 0.100
+slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.942
+slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> dist 
+slot launch_slot_: id  0 | task -1 | sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 40, top_p = 0.900, min_p = 0.000, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.100
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+slot launch_slot_: id  0 | task 43 | processing task, is_child = 0
+slot   operator(): id  0 | task 43 | new prompt, n_ctx_slot = 16384, n_keep = 4, task.n_tokens = 644
+slot   operator(): id  0 | task 43 | need to evaluate at least 1 token for each active slot (n_past = 644, task.n_tokens() = 644)
+slot   operator(): id  0 | task 43 | n_past was set to 643
+slot   operator(): id  0 | task 43 | cached n_tokens = 643, memory_seq_rm [643, end)
+slot init_sampler: id  0 | task 43 | init sampler, took 0.05 ms, tokens: text = 644, total = 644
+slot print_timing: id  0 | task 43 | prompt eval time =      19.09 ms /     1 tokens (   19.09 ms per token,    52.38 tokens per second)
+slot print_timing: id  0 | task 43 |        eval time =     733.14 ms /    41 tokens (   18.33 ms per token,    54.56 tokens per second)
+slot print_timing: id  0 | task 43 |       total time =     752.23 ms /    42 tokens
+slot print_timing: id  0 | task 43 |    graphs reused =         81
+slot print_timing: id  0 | task 43 |   graph reallocs =          0    /     0        (same size) / (changed size)
+slot      release: id  0 | task 43 | stop processing: n_tokens = 684, truncated = 0
+srv  update_slots: all slots are idle
+[GIN] 2026/10/22 - 14:37:34 | 200 |    759.1745ms |       127.0.0.1 | POST     "/api/generate"
+[GIN] 2026/10/22 - 14:37:42 | 200 |            0s |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/10/22 - 14:37:42 | 200 |     24.4992ms |       127.0.0.1 | GET      "/api/tags"
+srv  server_strea: conv_id= (empty=1)
+slot get_availabl: id  0 | task -1 |  - checking sim = 0.312 (631/2022) > 0.100
+slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.312 (> 0.100 thold), f_keep = 0.923
+slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> ?top-p -> ?min-p -> ?xtc -> temp-ext -> dist 
+slot launch_slot_: id  0 | task -1 | sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 40, top_p = 1.000, min_p = 0.000, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.100
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+slot launch_slot_: id  0 | task 85 | processing task, is_child = 0
+slot   operator(): id  0 | task 85 | new prompt, n_ctx_slot = 16384, n_keep = 4, task.n_tokens = 2022
+slot   operator(): id  0 | task 85 | cached n_tokens = 631, memory_seq_rm [631, end)
+slot   operator(): id  0 | task 85 | cached n_tokens = 1143, memory_seq_rm [1143, end)
+slot   operator(): id  0 | task 85 | cached n_tokens = 1655, memory_seq_rm [1655, end)
+slot init_sampler: id  0 | task 85 | init sampler, took 0.38 ms, tokens: text = 2022, total = 2022
+slot print_timing: id  0 | task 85 | prompt eval time =     571.21 ms /  1391 tokens (    0.41 ms per token,  2435.17 tokens per second)
+slot print_timing: id  0 | task 85 |        eval time =     341.71 ms /    20 tokens (   17.98 ms per token,    55.60 tokens per second)
+slot print_timing: id  0 | task 85 |       total time =     912.92 ms /  1411 tokens
+slot print_timing: id  0 | task 85 |    graphs reused =         99
+slot print_timing: id  0 | task 85 |   graph reallocs =          0    /     0        (same size) / (changed size)
+slot      release: id  0 | task 85 | stop processing: n_tokens = 2041, truncated = 0
+srv  update_slots: all slots are idle
+[GIN] 2026/10/22 - 14:37:43 | 200 |    927.1508ms |       127.0.0.1 | POST     "/v1/chat/completions"
+srv  server_strea: conv_id= (empty=1)
+slot get_availabl: id  0 | task -1 |  - checking sim = 1.000 (2022/2022) > 0.100
+slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.991
+slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> dist 
+slot launch_slot_: id  0 | task -1 | sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 40, top_p = 0.900, min_p = 0.000, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.100
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+slot launch_slot_: id  0 | task 108 | processing task, is_child = 0
+slot   operator(): id  0 | task 108 | new prompt, n_ctx_slot = 16384, n_keep = 4, task.n_tokens = 2022
+slot   operator(): id  0 | task 108 | need to evaluate at least 1 token for each active slot (n_past = 2022, task.n_tokens() = 2022)
+slot   operator(): id  0 | task 108 | n_past was set to 2021
+slot   operator(): id  0 | task 108 | cached n_tokens = 2021, memory_seq_rm [2021, end)
+slot init_sampler: id  0 | task 108 | init sampler, took 0.24 ms, tokens: text = 2022, total = 2022
+slot print_timing: id  0 | task 108 | prompt eval time =      20.21 ms /     1 tokens (   20.21 ms per token,    49.48 tokens per second)
+slot print_timing: id  0 | task 108 |        eval time =     335.12 ms /    20 tokens (   17.64 ms per token,    56.70 tokens per second)
+slot print_timing: id  0 | task 108 |       total time =     355.33 ms /    21 tokens
+slot print_timing: id  0 | task 108 |    graphs reused =        119
+slot print_timing: id  0 | task 108 |   graph reallocs =          0    /     0        (same size) / (changed size)
+slot      release: id  0 | task 108 | stop processing: n_tokens = 2041, truncated = 0
+srv  update_slots: all slots are idle
+[GIN] 2026/10/22 - 14:37:43 | 200 |      367.65ms |       127.0.0.1 | POST     "/api/generate"
+[GIN] 2026/10/22 - 14:37:43 | 200 |            0s |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/10/22 - 14:37:43 | 200 |     27.9989ms |       127.0.0.1 | GET      "/api/tags"
+srv  server_strea: conv_id= (empty=1)
+slot get_availabl: id  0 | task -1 |  - checking sim = 0.996 (2012/2021) > 0.100
+slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.996 (> 0.100 thold), f_keep = 0.986
+slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> ?top-p -> ?min-p -> ?xtc -> temp-ext -> dist 
+slot launch_slot_: id  0 | task -1 | sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 40, top_p = 1.000, min_p = 0.000, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.100
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+slot launch_slot_: id  0 | task 129 | processing task, is_child = 0
+slot   operator(): id  0 | task 129 | new prompt, n_ctx_slot = 16384, n_keep = 4, task.n_tokens = 2021
+slot   operator(): id  0 | task 129 | cached n_tokens = 2012, memory_seq_rm [2012, end)
+slot init_sampler: id  0 | task 129 | init sampler, took 0.14 ms, tokens: text = 2021, total = 2021
+slot print_timing: id  0 | task 129 | prompt eval time =      31.43 ms /     9 tokens (    3.49 ms per token,   286.37 tokens per second)
+slot print_timing: id  0 | task 129 |        eval time =      99.98 ms /     6 tokens (   20.00 ms per token,    50.01 tokens per second)
+slot print_timing: id  0 | task 129 |       total time =     131.40 ms /    15 tokens
+slot print_timing: id  0 | task 129 |    graphs reused =        123
+slot print_timing: id  0 | task 129 |   graph reallocs =          0    /     0        (same size) / (changed size)
+slot      release: id  0 | task 129 | stop processing: n_tokens = 2026, truncated = 0
+srv  update_slots: all slots are idle
+[GIN] 2026/10/22 - 14:37:43 | 200 |    146.5807ms |       127.0.0.1 | POST     "/v1/chat/completions"
+srv  server_strea: conv_id= (empty=1)
+slot get_availabl: id  0 | task -1 |  - checking sim = 1.000 (2021/2021) > 0.100
+slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.998
+slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> dist 
+slot launch_slot_: id  0 | task -1 | sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 40, top_p = 0.900, min_p = 0.000, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.100
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+slot launch_slot_: id  0 | task 136 | processing task, is_child = 0
+slot   operator(): id  0 | task 136 | new prompt, n_ctx_slot = 16384, n_keep = 4, task.n_tokens = 2021
+slot   operator(): id  0 | task 136 | need to evaluate at least 1 token for each active slot (n_past = 2021, task.n_tokens() = 2021)
+slot   operator(): id  0 | task 136 | n_past was set to 2020
+slot   operator(): id  0 | task 136 | cached n_tokens = 2020, memory_seq_rm [2020, end)
+slot init_sampler: id  0 | task 136 | init sampler, took 0.24 ms, tokens: text = 2021, total = 2021
+slot print_timing: id  0 | task 136 | prompt eval time =      18.42 ms /     1 tokens (   18.42 ms per token,    54.28 tokens per second)
+slot print_timing: id  0 | task 136 |        eval time =      86.67 ms /     6 tokens (   17.33 ms per token,    57.69 tokens per second)
+slot print_timing: id  0 | task 136 |       total time =     105.09 ms /     7 tokens
+slot print_timing: id  0 | task 136 |    graphs reused =        129
+slot print_timing: id  0 | task 136 |   graph reallocs =          0    /     0        (same size) / (changed size)
+slot      release: id  0 | task 136 | stop processing: n_tokens = 2026, truncated = 0
+srv  update_slots: all slots are idle
+[GIN] 2026/10/22 - 14:37:43 | 200 |    116.5801ms |       127.0.0.1 | POST     "/api/generate"
+[GIN] 2026/10/22 - 14:37:43 | 200 |            0s |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/10/22 - 14:37:43 | 200 |     23.9994ms |       127.0.0.1 | GET      "/api/tags"
+srv  server_strea: conv_id= (empty=1)
+slot get_availabl: id  0 | task -1 |  - checking sim = 0.820 (1658/2022) > 0.100
+slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.820 (> 0.100 thold), f_keep = 0.818
+slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> ?top-p -> ?min-p -> ?xtc -> temp-ext -> dist 
+slot launch_slot_: id  0 | task -1 | sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 40, top_p = 1.000, min_p = 0.000, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.100
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+slot launch_slot_: id  0 | task 143 | processing task, is_child = 0
+slot   operator(): id  0 | task 143 | new prompt, n_ctx_slot = 16384, n_keep = 4, task.n_tokens = 2022
+slot   operator(): id  0 | task 143 | cached n_tokens = 1658, memory_seq_rm [1658, end)
+slot init_sampler: id  0 | task 143 | init sampler, took 0.16 ms, tokens: text = 2022, total = 2022
+slot print_timing: id  0 | task 143 | prompt eval time =      98.01 ms /   364 tokens (    0.27 ms per token,  3713.76 tokens per second)
+slot print_timing: id  0 | task 143 |        eval time =     351.46 ms /    20 tokens (   18.50 ms per token,    54.06 tokens per second)
+slot print_timing: id  0 | task 143 |       total time =     449.47 ms /   384 tokens
+slot print_timing: id  0 | task 143 |    graphs reused =        147
+slot print_timing: id  0 | task 143 |   graph reallocs =          0    /     0        (same size) / (changed size)
+slot      release: id  0 | task 143 | stop processing: n_tokens = 2041, truncated = 0
+srv  update_slots: all slots are idle
+[GIN] 2026/10/22 - 14:37:44 | 200 |    463.8145ms |       127.0.0.1 | POST     "/v1/chat/completions"
+srv  server_strea: conv_id= (empty=1)
+slot get_availabl: id  0 | task -1 |  - checking sim = 1.000 (2022/2022) > 0.100
+slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.991
+slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> dist 
+slot launch_slot_: id  0 | task -1 | sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 40, top_p = 0.900, min_p = 0.000, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.100
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+slot launch_slot_: id  0 | task 164 | processing task, is_child = 0
+slot   operator(): id  0 | task 164 | new prompt, n_ctx_slot = 16384, n_keep = 4, task.n_tokens = 2022
+slot   operator(): id  0 | task 164 | need to evaluate at least 1 token for each active slot (n_past = 2022, task.n_tokens() = 2022)
+slot   operator(): id  0 | task 164 | n_past was set to 2021
+slot   operator(): id  0 | task 164 | cached n_tokens = 2021, memory_seq_rm [2021, end)
+slot init_sampler: id  0 | task 164 | init sampler, took 0.14 ms, tokens: text = 2022, total = 2022
+slot print_timing: id  0 | task 164 | prompt eval time =      18.19 ms /     1 tokens (   18.19 ms per token,    54.97 tokens per second)
+slot print_timing: id  0 | task 164 |        eval time =     330.21 ms /    20 tokens (   17.38 ms per token,    57.54 tokens per second)
+slot print_timing: id  0 | task 164 |       total time =     348.41 ms /    21 tokens
+slot print_timing: id  0 | task 164 |    graphs reused =        167
+slot print_timing: id  0 | task 164 |   graph reallocs =          0    /     0        (same size) / (changed size)
+slot      release: id  0 | task 164 | stop processing: n_tokens = 2041, truncated = 0
+srv  update_slots: all slots are idle
+[GIN] 2026/10/22 - 14:37:44 | 200 |    357.7358ms |       127.0.0.1 | POST     "/api/generate"
+[GIN] 2026/10/22 - 14:37:44 | 200 |            0s |       127.0.0.1 | GET      "/api/version"
+[GIN] 2026/10/22 - 14:37:44 | 200 |     22.9921ms |       127.0.0.1 | GET      "/api/tags"
+srv  server_strea: conv_id= (empty=1)
+slot get_availabl: id  0 | task -1 |  - checking sim = 0.517 (991/1916) > 0.100
+slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.517 (> 0.100 thold), f_keep = 0.486
+srv  get_availabl: updating prompt cache
+srv   prompt_save:  - saving prompt with length 2041, total state size = 169.443 MiB (draft: 0.000 MiB)
+srv          load:  - looking for better prompt, base f_keep = 0.486, f_sim = 0.517
+srv          load:    - prompt with length    2041, lcp =     991, f_keep = 0.486, f_sim = 0.517
+srv        update:  - cache state: 1 prompts, 169.443 MiB (limits: 8192.000 MiB, 16384 tokens, 98675 est)
+srv        update:    - prompt 0000026AA4CD78A0:    2041 tokens, checkpoints:  0,   169.443 MiB
+srv  get_availabl: prompt cache update took 83.30 ms
+slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> ?top-p -> ?min-p -> ?xtc -> temp-ext -> dist 
+slot launch_slot_: id  0 | task -1 | sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 40, top_p = 1.000, min_p = 0.000, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.100
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+slot launch_slot_: id  0 | task 185 | processing task, is_child = 0
+slot   operator(): id  0 | task 185 | new prompt, n_ctx_slot = 16384, n_keep = 4, task.n_tokens = 1916
+slot   operator(): id  0 | task 185 | cached n_tokens = 991, memory_seq_rm [991, end)
+slot   operator(): id  0 | task 185 | cached n_tokens = 1503, memory_seq_rm [1503, end)
+slot init_sampler: id  0 | task 185 | init sampler, took 0.16 ms, tokens: text = 1916, total = 1916
+srv          stop: cancel task, id_task = 185
+[GIN] 2026/10/22 - 14:37:45 | 500 |    461.5941ms |       127.0.0.1 | POST     "/v1/chat/completions"
+srv  server_strea: conv_id= (empty=1)
+slot print_timing: id  0 | task 185 | prompt eval time =     253.43 ms /   925 tokens (    0.27 ms per token,  3649.92 tokens per second)
+slot print_timing: id  0 | task 185 |        eval time =     125.20 ms /     8 tokens (   17.89 ms per token,    55.91 tokens per second)
+slot print_timing: id  0 | task 185 |       total time =     378.63 ms /   933 tokens
+slot print_timing: id  0 | task 185 |    graphs reused =        173
+slot print_timing: id  0 | task 185 |   graph reallocs =          0    /     0        (same size) / (changed size)
+slot      release: id  0 | task 185 | stop processing: n_tokens = 1923, truncated = 0
+slot get_availabl: id  0 | task -1 |  - checking sim = 1.000 (1916/1916) > 0.100
+slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.996
+slot launch_slot_: id  0 | task -1 | sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> ?min-p -> ?xtc -> temp-ext -> dist 
+slot launch_slot_: id  0 | task -1 | sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 40, top_p = 0.900, min_p = 0.000, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.100
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+slot launch_slot_: id  0 | task 196 | processing task, is_child = 0
+slot   operator(): id  0 | task 196 | new prompt, n_ctx_slot = 16384, n_keep = 4, task.n_tokens = 1916
+slot   operator(): id  0 | task 196 | need to evaluate at least 1 token for each active slot (n_past = 1916, task.n_tokens() = 1916)
+slot   operator(): id  0 | task 196 | n_past was set to 1915
+slot   operator(): id  0 | task 196 | cached n_tokens = 1915, memory_seq_rm [1915, end)
+slot init_sampler: id  0 | task 196 | init sampler, took 0.13 ms, tokens: text = 1916, total = 1916
+slot print_timing: id  0 | task 196 | prompt eval time =      17.92 ms /     1 tokens (   17.92 ms per token,    55.79 tokens per second)
+slot print_timing: id  0 | task 196 |        eval time =     129.37 ms /     8 tokens (   18.48 ms per token,    54.11 tokens per second)
+slot print_timing: id  0 | task 196 |       total time =     147.30 ms /     9 tokens
+slot print_timing: id  0 | task 196 |    graphs reused =        181
+slot print_timing: id  0 | task 196 |   graph reallocs =          0    /     0        (same size) / (changed size)
+slot      release: id  0 | task 196 | stop processing: n_tokens = 1923, truncated = 0
+srv  update_slots: all slots are idle
+[GIN] 2026/10/22 - 14:37:45 | 200 |    159.7273ms |       127.0.0.1 | POST     "/api/generate"

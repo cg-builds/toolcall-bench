@@ -1,0 +1,615 @@
+{
+  "edits": {
+    "base": "large",
+    "add": [],
+    "drop": [],
+    "rename": [],
+    "renameProp": []
+  },
+  "names": [
+    "glob",
+    "read",
+    "grep",
+    "list",
+    "bash",
+    "edit",
+    "write",
+    "webfetch",
+    "websearch",
+    "todowrite",
+    "todoread",
+    "task",
+    "git_status",
+    "git_diff",
+    "git_log",
+    "git_commit",
+    "run_tests",
+    "lint",
+    "format",
+    "find_symbol",
+    "file_info",
+    "move_file",
+    "delete_file",
+    "make_dir",
+    "ask_user"
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "glob",
+        "description": "Find files whose path matches a glob pattern such as \"**/*.ts\". Returns the matching paths, most recently modified first.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "pattern": {
+              "type": "string",
+              "description": "Glob pattern to match against file paths."
+            },
+            "path": {
+              "type": "string",
+              "description": "Directory to search in. Defaults to the project root."
+            }
+          },
+          "required": [
+            "pattern"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read",
+        "description": "Read a text file and return its lines with line numbers. Use offset and limit to read part of a long file.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "filePath": {
+              "type": "string",
+              "description": "Path of the file to read."
+            },
+            "offset": {
+              "type": "integer",
+              "description": "Line number to start from (0 based)."
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Maximum number of lines to return."
+            }
+          },
+          "required": [
+            "filePath"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "grep",
+        "description": "Search file contents with a regular expression. Returns matching file paths and lines.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "pattern": {
+              "type": "string",
+              "description": "Regular expression to search for."
+            },
+            "path": {
+              "type": "string",
+              "description": "Directory to search in. Defaults to the project root."
+            },
+            "include": {
+              "type": "string",
+              "description": "Only search files matching this glob, for example \"*.gd\"."
+            }
+          },
+          "required": [
+            "pattern"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "list",
+        "description": "List the files and folders in a directory.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Directory to list. Defaults to the project root."
+            },
+            "ignore": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Glob patterns to leave out."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "bash",
+        "description": "Run a shell command in the project directory and return its output.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "description": "The command to run."
+            },
+            "description": {
+              "type": "string",
+              "description": "A few words saying what the command does."
+            },
+            "timeout": {
+              "type": "integer",
+              "description": "Timeout in milliseconds."
+            }
+          },
+          "required": [
+            "command"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "edit",
+        "description": "Replace an exact piece of text in a file with new text.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "filePath": {
+              "type": "string",
+              "description": "Path of the file to change."
+            },
+            "oldString": {
+              "type": "string",
+              "description": "Exact text to replace."
+            },
+            "newString": {
+              "type": "string",
+              "description": "Text to put in its place."
+            },
+            "replaceAll": {
+              "type": "boolean",
+              "description": "Replace every occurrence instead of requiring a single match."
+            }
+          },
+          "required": [
+            "filePath",
+            "oldString",
+            "newString"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "write",
+        "description": "Create a file, or overwrite it, with the given content.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "filePath": {
+              "type": "string",
+              "description": "Path of the file to write."
+            },
+            "content": {
+              "type": "string",
+              "description": "Full content of the file."
+            }
+          },
+          "required": [
+            "filePath",
+            "content"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "webfetch",
+        "description": "Download a web page and return its content.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "Address of the page."
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "text",
+                "markdown",
+                "html"
+              ],
+              "description": "Format to return the page in."
+            }
+          },
+          "required": [
+            "url"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "websearch",
+        "description": "Search the web and return the top results.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "What to search for."
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Maximum number of results."
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "todowrite",
+        "description": "Replace the task list for the current session.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "todos": {
+              "type": "array",
+              "description": "The full task list.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "description": "What the task is."
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "in_progress",
+                      "completed"
+                    ]
+                  }
+                },
+                "required": [
+                  "content",
+                  "status"
+                ]
+              }
+            }
+          },
+          "required": [
+            "todos"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "todoread",
+        "description": "Return the task list for the current session.",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "task",
+        "description": "Hand a self-contained piece of work to a helper agent and return its report.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string",
+              "description": "Three to five words naming the work."
+            },
+            "prompt": {
+              "type": "string",
+              "description": "Full instructions for the helper."
+            },
+            "agent": {
+              "type": "string",
+              "description": "Which helper to use."
+            }
+          },
+          "required": [
+            "description",
+            "prompt"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "git_status",
+        "description": "Show which files are modified, staged or untracked.",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "git_diff",
+        "description": "Show line changes in the working tree or the staging area.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Limit the diff to this path."
+            },
+            "staged": {
+              "type": "boolean",
+              "description": "Show staged changes instead of unstaged ones."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "git_log",
+        "description": "Show recent commits.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "description": "Number of commits to show."
+            },
+            "path": {
+              "type": "string",
+              "description": "Only commits touching this path."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "git_commit",
+        "description": "Commit the staged changes.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string",
+              "description": "Commit message."
+            },
+            "all": {
+              "type": "boolean",
+              "description": "Stage every tracked change first."
+            }
+          },
+          "required": [
+            "message"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_tests",
+        "description": "Run the project test suite and return the results.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "filter": {
+              "type": "string",
+              "description": "Only run tests whose name matches this text."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "lint",
+        "description": "Run the project linter.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "File or folder to lint. Defaults to the whole project."
+            },
+            "fix": {
+              "type": "boolean",
+              "description": "Apply automatic fixes."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "format",
+        "description": "Format source files with the project formatter.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "File or folder to format. Defaults to the whole project."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_symbol",
+        "description": "Find where a function, class, variable or signal is defined.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Name of the symbol."
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "function",
+                "class",
+                "variable",
+                "signal",
+                "any"
+              ],
+              "description": "Kind of symbol to look for."
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "file_info",
+        "description": "Return the size, type and modification time of a file or folder.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Path to inspect."
+            }
+          },
+          "required": [
+            "path"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "move_file",
+        "description": "Move or rename a file or folder.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "description": "Current path."
+            },
+            "to": {
+              "type": "string",
+              "description": "New path."
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "delete_file",
+        "description": "Delete a file.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Path of the file to delete."
+            }
+          },
+          "required": [
+            "path"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "make_dir",
+        "description": "Create a folder, including missing parent folders.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Folder to create."
+            }
+          },
+          "required": [
+            "path"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "ask_user",
+        "description": "Ask the user a question and wait for the answer.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "question": {
+              "type": "string",
+              "description": "The question to ask."
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Suggested answers."
+            }
+          },
+          "required": [
+            "question"
+          ]
+        }
+      }
+    }
+  ]
+}
