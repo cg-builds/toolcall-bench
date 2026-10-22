@@ -1,0 +1,54 @@
+{
+  "case": "d2",
+  "at": "2026-10-22T20:18:57.557Z",
+  "toolsOrder": "go",
+  "verdict": {
+    "samePromptTokens": true,
+    "rawPromptTokens": 642,
+    "v1PromptTokens": 642,
+    "rawEvalCount": 26,
+    "v1CompletionTokens": 26
+  },
+  "raw": {
+    "request": {
+      "model": "mistral-small3.2-ministral:24b",
+      "prompt": "[SYSTEM_PROMPT]You are a coding agent working in a Godot 4 game project in the current directory. Use the tools you are given to inspect and change the project. When a tool can answer the request, call it instead of guessing.\n\nYou have real access to the project files through these tools. Never say you cannot open, read, list or run things: you can, by calling a tool.\n\"Open\", \"show\" or \"display\" a file means read it with the read tool. It does not mean launching the Godot editor.\nAct now. Do not describe the steps you would take, and do not ask for permission or more details first. Make the first tool call right away; if the request is broad, start by looking at the project with a tool.[/SYSTEM_PROMPT][AVAILABLE_TOOLS][{\"type\":\"function\",\"function\":{\"name\":\"glob\",\"description\":\"Find files whose path matches a glob pattern such as \\\"**/*.ts\\\". Returns the matching paths, most recently modified first.\",\"parameters\":{\"type\":\"object\",\"required\":[\"pattern\"],\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Directory to search in. Defaults to the project root.\"},\"pattern\":{\"type\":\"string\",\"description\":\"Glob pattern to match against file paths.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"read\",\"description\":\"Read a text file and return its lines with line numbers. Use offset and limit to read part of a long file.\",\"parameters\":{\"type\":\"object\",\"required\":[\"filePath\"],\"properties\":{\"filePath\":{\"type\":\"string\",\"description\":\"Path of the file to read.\"},\"limit\":{\"type\":\"integer\",\"description\":\"Maximum number of lines to return.\"},\"offset\":{\"type\":\"integer\",\"description\":\"Line number to start from (0 based).\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"grep\",\"description\":\"Search file contents with a regular expression. Returns matching file paths and lines.\",\"parameters\":{\"type\":\"object\",\"required\":[\"pattern\"],\"properties\":{\"include\":{\"type\":\"string\",\"description\":\"Only search files matching this glob, for example \\\"*.gd\\\".\"},\"path\":{\"type\":\"string\",\"description\":\"Directory to search in. Defaults to the project root.\"},\"pattern\":{\"type\":\"string\",\"description\":\"Regular expression to search for.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"list\",\"description\":\"List the files and folders in a directory.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"ignore\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Glob patterns to leave out.\"},\"path\":{\"type\":\"string\",\"description\":\"Directory to list. Defaults to the project root.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"bash\",\"description\":\"Run a shell command in the project directory and return its output.\",\"parameters\":{\"type\":\"object\",\"required\":[\"command\"],\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"The command to run.\"},\"description\":{\"type\":\"string\",\"description\":\"A few words saying what the command does.\"},\"timeout\":{\"type\":\"integer\",\"description\":\"Timeout in milliseconds.\"}}}}}][/AVAILABLE_TOOLS][INST]Show me the last 5 commits[/INST]",
+      "raw": true,
+      "stream": false,
+      "options": {
+        "temperature": 0.1,
+        "seed": 3
+      }
+    },
+    "status": 200,
+    "response": {
+      "model": "mistral-small3.2-ministral:24b",
+      "created_at": "2026-10-22T20:18:57.5557268Z",
+      "response": "bash{\"command\": \"git log -5 --oneline\", \"description\": \"Show the last 5 commits\"}",
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 526798500,
+      "load_duration": 3999400,
+      "prompt_eval_count": 642,
+      "prompt_eval_cached_count": 641,
+      "prompt_eval_duration": 20636000,
+      "eval_count": 26,
+      "eval_duration": 499165000
+    },
+    "error": null
+  },
+  "v1": {
+    "text": "",
+    "toolCalls": [],
+    "finishReason": "stop",
+    "usage": {
+      "prompt_tokens": 642,
+      "prompt_tokens_details": {
+        "cached_tokens": 641
+      },
+      "completion_tokens": 26,
+      "total_tokens": 668
+    },
+    "badLines": 0
+  }
+}
