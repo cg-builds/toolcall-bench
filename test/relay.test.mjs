@@ -2,6 +2,7 @@
 // createRelay is tested against a fake upstream on a free local port, and every recorded fixture in
 // test/fixtures/raw is replayed through it and compared with test/fixtures/relay-golden, which was
 // captured from the relay before the refactor. Random call ids are normalized to call_ID.
+// M3 adds reasoning passthrough, checked against real gpt-oss:20b streams in test/fixtures/raw-gpt-oss.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer, request } from 'node:http';
@@ -14,6 +15,8 @@ import { createRelay } from '../relay/toolcall-relay.mjs';
 const FIXTURES = join(fileURLToPath(new URL('.', import.meta.url)), 'fixtures');
 const RAW = join(FIXTURES, 'raw');
 const GOLDEN = join(FIXTURES, 'relay-golden');
+// Real gpt-oss:20b streams with reasoning, recorded for M3. Kept apart from raw/, whose index.jsonl the qwen tests read.
+const RAW_GPT_OSS = join(FIXTURES, 'raw-gpt-oss');
 
 // The same small tool set as parse.test.mjs; the golden files were captured with it.
 const tool = (name, props) => ({ type: 'function', function: { name, parameters: { type: 'object', properties: props } } });
@@ -161,6 +164,71 @@ test('over 4,000 suppressed characters after a repair ends the stream', () => {
   assert.deepEqual(rewriter.onChunk(upstreamChunk({ content: 'late' })), []);
 });
 
+// ---- StreamRewriter: reasoning passthrough (M3) ----
+
+const reasoningChunk = (text, field = 'reasoning') => upstreamChunk({ content: '', [field]: text });
+
+test('a reasoning chunk passes through unchanged and at once, even while text is held back', () => {
+  const rewriter = newRewriter();
+  // "<fun" could start a marker, so it is held back.
+  assert.equal(textOf(rewriter.onChunk(upstreamChunk({ content: 'Hi <fun' }))), 'Hi ');
+  const thinking = reasoningChunk('Need to look at files.');
+  const copy = structuredClone(thinking);
+  const out = rewriter.onChunk(thinking);
+  assert.equal(out.length, 1);
+  assert.deepEqual(out[0], copy);
+  assert.equal(rewriter.held, '<fun');
+});
+
+test('every known reasoning field name passes through', () => {
+  for (const field of ['reasoning', 'reasoning_content', 'thinking']) {
+    const out = newRewriter().onChunk(reasoningChunk('hmm', field));
+    assert.equal(out.length, 1, field);
+    assert.equal(out[0].choices[0].delta[field], 'hmm');
+  }
+});
+
+test('reasoning is never searched for a leaked call', () => {
+  const rewriter = newRewriter();
+  const out = rewriter.onChunk(reasoningChunk('I could write ' + LIST_CALL));
+  out.push(...rewriter.end());
+  assert.equal(callsOf(out).length, 0);
+  assert.equal(out[0].choices[0].delta.reasoning, 'I could write ' + LIST_CALL);
+  assert.equal(finishReasonOf(out), 'stop');
+});
+
+test('reasoning followed by a leaked call still repairs, in order', () => {
+  const rewriter = newRewriter();
+  const out = [...rewriter.onChunk(reasoningChunk('List the root.')), ...rewriter.onChunk(upstreamChunk({ content: LIST_CALL }))];
+  out.push(...rewriter.end());
+  assert.equal(out[0].choices[0].delta.reasoning, 'List the root.');
+  assertListCall(out);
+});
+
+test('a chunk with reasoning and content is split: reasoning out now, content through the repair', () => {
+  const rewriter = newRewriter();
+  const mixed = upstreamChunk({ reasoning: 'Calling list.', content: 'Ok. ' + LIST_CALL });
+  const out = rewriter.onChunk(mixed);
+  out.push(...rewriter.end());
+  assert.deepEqual(out[0].choices[0].delta, { reasoning: 'Calling list.' });
+  assert.equal(out[0].id, mixed.id);
+  assert.equal(textOf(out), 'Ok. ');
+  assertListCall(out);
+  // The upstream chunk itself is left alone.
+  assert.equal(mixed.choices[0].delta.content, 'Ok. ' + LIST_CALL);
+});
+
+test('reasoning after a repaired call passes through and does not count toward the 4,000 cutoff', () => {
+  const rewriter = newRewriter();
+  rewriter.onChunk(upstreamChunk({ content: LIST_CALL }));
+  for (let i = 0; i < 5; i++) {
+    const out = rewriter.onChunk(reasoningChunk('y'.repeat(1000)));
+    assert.equal(out.length, 1);
+  }
+  assert.equal(rewriter.suppressedChars, 0);
+  assert.equal(rewriter.finished, false);
+});
+
 // ---- createRelay over HTTP ----
 
 let onUpstream = (req, res) => res.end();
@@ -285,5 +353,34 @@ test('replaying every recorded fixture gives the same output as before the refac
     const answer = await post(relayPort, '/v1/chat/completions', body);
     const normalized = answer.text.replace(/call_[0-9a-f]{8}/g, 'call_ID');
     assert.equal(normalized, readFileSync(join(GOLDEN, file), 'utf8'), file);
+  }
+});
+
+// Splits an SSE body into its "data:" payloads.
+const ssePayloads = (text) => text.split(/\r?\n/).filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim());
+
+test('recorded gpt-oss streams: reasoning now passes through, everything else is as before M3', async () => {
+  const files = readdirSync(RAW_GPT_OSS).filter((f) => f.endsWith('.sse')).sort();
+  assert.equal(files.length, 3);
+  const body = JSON.stringify({ model: 'gpt-oss:20b', stream: true, tools: TOOLS, messages: [{ role: 'user', content: 'hi' }] });
+  for (const file of files) {
+    const recorded = readFileSync(join(RAW_GPT_OSS, file));
+    onUpstream = async (req, res) => {
+      await readBody(req);
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      res.end(recorded);
+    };
+    const answer = await post(relayPort, '/v1/chat/completions', body);
+    const isReasoning = (payload) => payload !== '[DONE]' && JSON.parse(payload).choices?.[0]?.delta?.reasoning;
+
+    // The reasoning chunks sent are exactly the upstream's, in the same order.
+    const sentReasoning = ssePayloads(answer.text).filter(isReasoning);
+    const upstreamReasoning = ssePayloads(recorded.toString('utf8')).filter(isReasoning).map((p) => JSON.stringify(JSON.parse(p)));
+    assert.ok(upstreamReasoning.length > 0, `${file} has no reasoning`);
+    assert.deepEqual(sentReasoning, upstreamReasoning, file);
+
+    // Without them, the reply is byte for byte what the relay sent before M3.
+    const rest = ssePayloads(answer.text).filter((p) => !isReasoning(p)).map((p) => `data: ${p}\n\n`).join('');
+    assert.equal(rest, readFileSync(join(GOLDEN, file), 'utf8'), file);
   }
 });
