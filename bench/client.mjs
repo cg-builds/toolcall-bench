@@ -7,6 +7,15 @@ export const TIMEOUT_MS = 120_000;
 // Fields different servers use for thinking text; kept apart from the answer text.
 const REASONING_FIELDS = ['reasoning', 'reasoning_content', 'thinking'];
 
+// The request body chat() sends. Exported so bench/capture.mjs sends exactly the same bytes.
+export function buildBody({ model, messages, tools, temperature, seed }) {
+  const body = { model, messages, stream: true, stream_options: { include_usage: true } };
+  if (Array.isArray(tools) && tools.length) body.tools = tools;
+  if (temperature !== undefined) body.temperature = temperature;
+  if (seed !== undefined) body.seed = seed;
+  return body;
+}
+
 // Returns { toolCalls, text, reasoning, timings: { firstTokenMs, totalMs }, usage, error }.
 // toolCalls: [{ id, type, function: { name, arguments } }] with each call's argument chunks joined.
 export async function chat({ baseUrl, model, messages, tools, temperature, seed, timeoutMs = TIMEOUT_MS }) {
@@ -17,10 +26,7 @@ export async function chat({ baseUrl, model, messages, tools, temperature, seed,
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
 
-  const body = { model, messages, stream: true, stream_options: { include_usage: true } };
-  if (Array.isArray(tools) && tools.length) body.tools = tools;
-  if (temperature !== undefined) body.temperature = temperature;
-  if (seed !== undefined) body.seed = seed;
+  const body = buildBody({ model, messages, tools, temperature, seed });
 
   const calls = [];
   try {

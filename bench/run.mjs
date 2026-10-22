@@ -16,7 +16,7 @@ import { chat } from './client.mjs';
 import { score } from './score.mjs';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
-const readJson = (...p) => JSON.parse(readFileSync(join(ROOT, ...p), 'utf8').replace(/^﻿/, ''));
+export const readJson = (...p) => JSON.parse(readFileSync(join(ROOT, ...p), 'utf8').replace(/^﻿/, ''));
 
 export const DEFAULTS = {
   models: ['qwen3-coder:30b', 'qwen3.8:27b', 'gpt-oss:20b', 'mistral-small3.2:24b'],
@@ -48,6 +48,13 @@ export function loadSystemPrompt(path) {
   const sha = createHash('sha256').update(text).digest('hex').slice(0, 12);
   return { file: basename(full), sha, text };
 }
+
+// The chat() arguments for one benchmark run, minus baseUrl and timeout. bench/capture.mjs uses
+// it too, so a captured request is the one the benchmark sends.
+export const benchRequest = ({ model, task, tools, temperature, seed, system }) => ({
+  model, temperature, seed, tools,
+  messages: [{ role: 'system', content: system }, { role: 'user', content: task.user }],
+});
 
 // Turns CLI arguments into run options. Throws with a readable message on bad input.
 export function parseCli(argv) {
@@ -176,8 +183,7 @@ export async function runBench(options) {
               const seed = run + 1;
               const before = condition === 'relay' ? await getJson(new URL('/__proxy/health', relayUrl)) : null;
               const resp = await chat({
-                baseUrl, model, temperature, seed, timeoutMs, tools: toolsets[toolset],
-                messages: [{ role: 'system', content: system }, { role: 'user', content: task.user }],
+                baseUrl, timeoutMs, ...benchRequest({ model, task, tools: toolsets[toolset], temperature, seed, system }),
               });
               if (resp.error?.startsWith('connection error')) {
                 // The server went away mid-run: do not record a result that is not the model's.

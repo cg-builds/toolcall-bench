@@ -1,0 +1,18 @@
+node results/m6-empty/step1/delivered-calls.mjs results/m5-mistral/baseline/raw/mistral-small3.2_24b.jsonl results/m5-mistral/strict/raw/mistral-small3.2_24b.jsonl results/raw/mistral-small3.2_24b.jsonl
+
+Delivered calls by name (large tool set):
+  grep 62
+  glob 61
+  read 58
+  list 43
+  git_status 40
+  git_log 40
+  run_tests 38
+  bash 34
+  todoread 27
+  find_symbol 0
+
+Delivered find_symbol / todoread calls by task and arguments:
+  todoread next-steps {"path":"."}  x21
+  todoread next-steps {}  x3
+  todoread next-steps {"path":".tasks"}  x3
