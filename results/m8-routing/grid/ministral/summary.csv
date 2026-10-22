@@ -1,0 +1,5 @@
+model,condition,toolset,temperature,n,PASS,WRONG_TOOL,BAD_ARGS,LEAKED,NO_CALL,ERROR,pass_rate,repaired,median_first_token_ms,median_total_ms
+mistral-small3.2-ministral:24b,direct,small,0.1,60,51,5,0,0,4,0,0.8500,0,246,305
+mistral-small3.2-ministral:24b,direct,small,0.7,60,48,5,0,0,5,2,0.8000,0,232,341
+mistral-small3.2-ministral:24b,direct,large,0.1,60,50,5,0,0,5,0,0.8333,0,208,226
+mistral-small3.2-ministral:24b,direct,large,0.7,60,51,4,0,0,5,0,0.8500,0,198,218
