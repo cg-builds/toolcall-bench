@@ -3,15 +3,15 @@
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runBench, parseCli, fileFor, kvCacheTypeFrom } from '../bench/run.mjs';
+import { runBench, parseCli, fileFor, kvCacheTypeFrom, loadSystemPrompt } from '../bench/run.mjs';
 
 const RAW = join(fileURLToPath(new URL('.', import.meta.url)), 'fixtures', 'raw');
 const MODEL = 'qwen3-coder:30b';
-const { tasks } = JSON.parse(readFileSync(join(RAW, '..', '..', '..', 'bench', 'tasks.json'), 'utf8').replace(/^﻿/, ''));
+const { system: defaultSystem, tasks } = JSON.parse(readFileSync(join(RAW, '..', '..', '..', 'bench', 'tasks.json'), 'utf8').replace(/^﻿/, ''));
 
 // Seed 1 replays a native call, seed 2 a leaked one, so repeated runs differ.
 const sampleFor = (seed) => (seed === 1 ? 'qwen3-coder-02-native.sse' : 'qwen3-coder-01-leaked.sse');
@@ -29,11 +29,11 @@ function chatHandler(onCall) {
   };
 }
 
-let ollama, relay, ollamaUrl, relayUrl, deadUrl, out, relayStats, ctx;
+let ollama, relay, ollamaUrl, relayUrl, deadUrl, out, relayStats, ctx, ollamaBodies;
 const listen = async (s) => { await new Promise((r) => s.listen(0, '127.0.0.1', r)); return `http://127.0.0.1:${s.address().port}`; };
 
 before(async () => {
-  const ollamaChat = chatHandler();
+  const ollamaChat = chatHandler((b) => ollamaBodies.push(b));
   ollama = createServer((req, res) => {
     if (req.url === '/api/version') return json(res, { version: '0.0.0-test' });
     if (req.url === '/api/tags') return json(res, { models: [{ name: MODEL, digest: 'abc123def4567890' }] });
@@ -59,6 +59,7 @@ beforeEach(() => {
   out = mkdtempSync(join(tmpdir(), 'toolcall-bench-'));
   relayStats = { requests: 0, repaired: 0, native: 0 };
   ctx = 16384;
+  ollamaBodies = [];
 });
 
 const lines = (file) => readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
@@ -173,5 +174,51 @@ test('warns when the loaded context size is not 16384', async () => {
   await runBench(opts({ conditions: ['direct'], runs: 1, log: quiet(msgs) }));
   assert.match(msgs.join('\n'), /WARNING: .*num_ctx 65536/);
   assert.equal(lines(fileFor(out, MODEL))[0].numCtx, 65536);
+  rmSync(out, { recursive: true, force: true });
+});
+
+test('--system: the file text is the system message and every run line names the prompt', async () => {
+  const promptFile = join(out, 'strict.txt');
+  writeFileSync(promptFile, 'Always call a tool.\n');
+  const systemPrompt = parseCli(['--system', promptFile]).systemPrompt;
+  assert.equal(systemPrompt.file, 'strict.txt');
+  assert.equal(systemPrompt.text, 'Always call a tool.');
+  assert.match(systemPrompt.sha, /^[0-9a-f]{12}$/);
+
+  await runBench(opts({ conditions: ['direct'], runs: 1, systemPrompt, log: quiet([]) }));
+  assert.equal(ollamaBodies.length, tasks.length);
+  assert.ok(ollamaBodies.every((b) => b.messages[0].role === 'system' && b.messages[0].content === 'Always call a tool.'));
+  const runs = lines(fileFor(out, MODEL)).filter((r) => r.kind === 'run');
+  assert.ok(runs.every((r) => r.promptFile === 'strict.txt' && r.promptSha === systemPrompt.sha));
+  rmSync(out, { recursive: true, force: true });
+});
+
+test('without --system: tasks.json prompt is sent and run lines carry no prompt fields', async () => {
+  assert.equal('systemPrompt' in parseCli([]), false);
+  await runBench(opts({ conditions: ['direct'], runs: 1, log: quiet([]) }));
+  assert.ok(ollamaBodies.every((b) => b.messages[0].content === defaultSystem));
+  const runs = lines(fileFor(out, MODEL)).filter((r) => r.kind === 'run');
+  assert.ok(runs.every((r) => !('promptFile' in r) && !('promptSha' in r)));
+  rmSync(out, { recursive: true, force: true });
+});
+
+test('--system: a missing or empty file fails with a readable message', () => {
+  assert.throws(() => parseCli(['--system', join(out, 'nope.txt')]), /--system file not found: .*nope\.txt/);
+  const empty = join(out, 'empty.txt');
+  writeFileSync(empty, '  \n');
+  assert.throws(() => loadSystemPrompt(empty), /--system file is empty: .*empty\.txt/);
+  rmSync(out, { recursive: true, force: true });
+});
+
+test('will not resume into a file made with a different system prompt', async () => {
+  await runBench(opts({ conditions: ['direct'], runs: 1, log: quiet([]) }));
+  const before = readFileSync(fileFor(out, MODEL), 'utf8');
+  const promptFile = join(out, 'strict.txt');
+  writeFileSync(promptFile, 'Always call a tool.');
+  const msgs = [];
+  const s = await runBench(opts({ conditions: ['direct'], runs: 2, systemPrompt: loadSystemPrompt(promptFile), log: quiet(msgs) }));
+  assert.equal(s.written, 0);
+  assert.match(msgs.join('\n'), /different system prompt/);
+  assert.equal(readFileSync(fileFor(out, MODEL), 'utf8'), before);
   rmSync(out, { recursive: true, force: true });
 });

@@ -128,6 +128,30 @@ Through the relay, first-token time now matches direct for both models. In v1 it
 
 Pass rates in the rerun: qwen3.8:27b 87.9% direct and 87.5% through the relay, gpt-oss:20b 95.0% and 96.7% (240 runs each). The relay repaired 0 of the 480 relay runs, so these gaps do not come from repairs; repeated runs varied in 20 of 96 combinations for qwen3.8:27b and 39 of 96 for gpt-oss:20b. The qwen3.8:27b relay figure includes the rerun's only `ERROR`, one run that hit the 120 s timeout.
 
+### Why mistral answers with text (M5)
+
+In v1, mistral-small3.2:24b answered with text instead of a tool call in 62 runs (31 direct, 31 relay). Before changing anything, each reply was sorted by what it said (`results/m5-mistral/step1/`, rules applied in order, one category per run):
+
+| Category | find-definition | list-scenes | next-steps | open-project-godot | read-readme | run-tests | Direct | Relay | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| says it has no tools | 0 | 2 | 0 | 18 | 2 | 2 | 12 | 12 | 24 |
+| empty reply | 20 | 0 | 0 | 0 | 0 | 2 | 11 | 11 | 22 |
+| asks a question or for a go-ahead | 0 | 0 | 4 | 0 | 2 | 2 | 4 | 4 | 8 |
+| lists steps instead of acting | 2 | 0 | 6 | 0 | 0 | 0 | 4 | 4 | 8 |
+
+Most "no tools" replies come from "Open project.godot", which the model reads as launching the Godot editor. The 22 empty replies used 20 to 33 completion tokens but returned no text and no tool call, so they look like output lost in parsing rather than a choice the model made; that cause is pending.
+
+A stronger system prompt (`bench/prompts/strict.txt`, sha256 `c2a7724fb161`) keeps the v1 text and adds three rules aimed at the first, third and fourth categories: you do have the tools, "open" or "show" a file means read it, and act now without listing steps or asking first. The tasks and tool sets are unchanged. mistral then ran direct on the full grid twice on the same day with the same Ollama 0.40.6, model digest and `q8_0` KV cache: once with the v1 prompt (`results/m5-mistral/baseline/`) and once with the new one (`results/m5-mistral/strict/`), 240 runs each.
+
+| Prompt | PASS | WRONG_TOOL | BAD_ARGS | NO_CALL | ERROR |
+| --- | --- | --- | --- | --- | --- |
+| v1 prompt (baseline) | 158 (65.8%) | 47 (19.6%) | 4 (1.7%) | 31 (12.9%) | 0 |
+| strict prompt | 205 (85.4%) | 15 (6.3%) | 0 (0.0%) | 20 (8.3%) | 0 |
+
+The prompt changed more than NO_CALL. WRONG_TOOL fell from 47 to 15, mostly because the baseline's 27 `bash` calls for open-project-godot and read-readme went to 0 and those two tasks rose from 1 to 38 PASS, and BAD_ARGS fell from 4 to 0 (all four were find-todos). NO_CALL fell from 31 to 20, but its makeup changed: replies saying "no tools" dropped from 12 to 2 and the asking and step-listing replies from 9 to 0, while empty replies rose from 10 to 18. next-steps still failed 5 times, now with empty replies instead of questions, and find-definition stayed at 12 NO_CALL. One task got worse: find-player-mentions went from 10 to 6 PASS, with WRONG_TOOL (`glob` instead of `grep`) up from 10 to 13 and one new NO_CALL. Repeated runs varied in 32 of 48 combinations with the v1 prompt and 22 of 48 with the strict one, so small per-task changes like this one may be run-to-run noise.
+
+A single recorded request (`results/m5-mistral/tool-choice/`) checked whether Ollama 0.40.6 honors `tool_choice` on `/v1/chat/completions`: forcing `glob` returned HTTP 200 with no tool call and the usual refusal text, so it had no visible effect. M5 does not build on it.
+
 ## Limits
 
 - **First tool call only.** A real agent loop makes many calls in a row. A model that gets the first one right can still go wrong on the third.
@@ -141,7 +165,7 @@ Pass rates in the rerun: qwen3.8:27b 87.9% direct and 87.5% through the relay, g
 
 Ideas for v2, each driven by a failure type seen in v1:
 
-- **mistral NO_CALL.** Look at the 31 text-only replies from mistral-small3.2:24b and see whether a stronger system prompt or a tool-choice setting fixes them, before any relay work.
+- **mistral NO_CALL.** Done in M5 and measured above; the empty replies are still open. The v1 note follows. Look at the 31 text-only replies from mistral-small3.2:24b and see whether a stronger system prompt or a tool-choice setting fixes them, before any relay work.
 - **mistral WRONG_TOOL.** Most of its wrong calls reach for `bash` to read a file. Test whether clearer tool descriptions in the schema steer it to `read`.
 - **Relay WRONG_TOOL after repair.** The relay could check a repaired call against the task's likely intent, or the benchmark could score multi-turn loops where a wrong first tool can still recover.
 - **Pass reasoning through the relay.** Done in M3 and measured in the M4 rerun above. The v1 note follows. The relay already streams answer text as it arrives and only holds back what could be a tool call. It drops reasoning chunks, though, which is why the first token for gpt-oss:20b through the relay (357 ms median) is no earlier than its total (357 ms). Forwarding reasoning chunks unchanged should bring the first token back near the direct figure, and it would also give agents like OpenCode the thinking text they currently lose.

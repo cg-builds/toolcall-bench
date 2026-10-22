@@ -1,0 +1,30 @@
+{
+  "at": "2026-10-22T05:26:13.665Z",
+  "ollamaVersion": "0.40.6",
+  "httpStatus": 200,
+  "body": {
+    "id": "chatcmpl-873",
+    "object": "chat.completion",
+    "created": 1792646773,
+    "model": "mistral-small3.2:24b",
+    "system_fingerprint": "fp_ollama",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "I'm sorry, but I don't have the capability to open files or run applications directly. However, I can certainly help guide you on how to open a `.godot` file. Typically, you would use the Godot engine to open such files. If you need specific instructions or have any other questions, feel free to ask!"
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 1908,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens": 69,
+      "total_tokens": 1977
+    }
+  }
+}
