@@ -1,0 +1,73 @@
+{
+  "at": "2026-10-22T18:35:25.455Z",
+  "legacyBaseManifestSha256": "af88e9e6f4aa6bb56fee02aeb770e43b4df6032e524ff4bcecd8a94526a7aeba",
+  "legacyBaseManifestUnchanged": true,
+  "baseManifestSha256": "5a408ab55df5c1b5cf46533c368813b30bf9e4d8fc39263bf2a3338cfa3b895b",
+  "baseTagDigest": "5a408ab55df5c1b5cf46533c368813b30bf9e4d8fc39263bf2a3338cfa3b895b",
+  "baseManifestMatchesTag": true,
+  "derivedManifestSha256": "9706a5fa54ed86a3c57a7638752dbd43acff9080d1f0be512f88aacfe5e9fdef",
+  "derivedTagDigest": "9706a5fa54ed86a3c57a7638752dbd43acff9080d1f0be512f88aacfe5e9fdef",
+  "derivedManifestMatchesTag": true,
+  "layers": {
+    "base": [
+      "application/vnd.ollama.image.model sha256:41a5b0c36a28a3a0480ce2e4007d3a21e3298be70e2b9a103960581412997dca 15177369888",
+      "application/vnd.ollama.image.template sha256:706c4d1164f7f1bbce2a852f2bc9cfa66b98d24f79300b9034388e07fcda98c8 699",
+      "application/vnd.ollama.image.system sha256:9c810f69c610d59a322085379f81ad72814b84916a1c3d0262cf1b1114bbfb36 2330",
+      "application/vnd.ollama.image.license sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1 11356",
+      "application/vnd.ollama.image.params sha256:e0daf17ff83eace4813f9e8554b262f6cc33ad880ff8df41a156ff9ef5522ddb 21"
+    ],
+    "derived": [
+      "application/vnd.ollama.image.model sha256:41a5b0c36a28a3a0480ce2e4007d3a21e3298be70e2b9a103960581412997dca 15177369888",
+      "application/vnd.ollama.image.template sha256:706c4d1164f7f1bbce2a852f2bc9cfa66b98d24f79300b9034388e07fcda98c8 699",
+      "application/vnd.ollama.image.system sha256:9c810f69c610d59a322085379f81ad72814b84916a1c3d0262cf1b1114bbfb36 2330",
+      "application/vnd.ollama.image.license sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1 11356",
+      "application/vnd.ollama.image.params sha256:e0daf17ff83eace4813f9e8554b262f6cc33ad880ff8df41a156ff9ef5522ddb 21"
+    ],
+    "inBaseNotDerived": [],
+    "inDerivedNotBase": []
+  },
+  "configDigest": {
+    "base": "sha256:7ae301728ba8f217be575419ca950190a4d43cfa293ffa9732ce6eb6498d7f6d",
+    "derived": "sha256:502c060fcc29083aaf55c72fa7c2a784669acf4e6bef0eb99caad82311a0f617"
+  },
+  "configDiff": {
+    "architecture": {
+      "base": "amd64",
+      "derived": null
+    },
+    "os": {
+      "base": "linux",
+      "derived": null
+    },
+    "rootfs": {
+      "base": {
+        "type": "layers",
+        "diff_ids": [
+          "sha256:41a5b0c36a28a3a0480ce2e4007d3a21e3298be70e2b9a103960581412997dca",
+          "sha256:706c4d1164f7f1bbce2a852f2bc9cfa66b98d24f79300b9034388e07fcda98c8",
+          "sha256:9c810f69c610d59a322085379f81ad72814b84916a1c3d0262cf1b1114bbfb36",
+          "sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+          "sha256:e0daf17ff83eace4813f9e8554b262f6cc33ad880ff8df41a156ff9ef5522ddb"
+        ]
+      },
+      "derived": null
+    },
+    "parser": {
+      "base": null,
+      "derived": "ministral"
+    }
+  },
+  "capabilities": {
+    "base": [
+      "completion",
+      "vision",
+      "tools"
+    ],
+    "derived": [
+      "completion",
+      "vision",
+      "tools"
+    ]
+  },
+  "blobCount": 46
+}
