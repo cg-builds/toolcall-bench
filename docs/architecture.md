@@ -45,7 +45,8 @@ flowchart TB
     end
 
     subgraph relaydir["relay/"]
-        relay["toolcall-relay.mjs<br/>HTTP server, stream rewrite"]
+        relay["toolcall-relay.mjs<br/>createRelay(): HTTP server, SSE lines"]
+        rewriter["rewriter.mjs<br/>StreamRewriter: onChunk(), end()"]
         parse["parse.mjs<br/>parseCall(), coerce(), partialMarkerSuffix()"]
     end
 
@@ -64,6 +65,8 @@ flowchart TB
     run --> data
     score --> schema
     relay --> parse
+    relay --> rewriter
+    rewriter --> parse
     report -->|"DEFAULTS (model order)"| run
     run --> raw
     raw --> report
@@ -71,6 +74,7 @@ flowchart TB
     unit --> fixtures
     unit -.->|"tests"| run
     unit -.->|"tests"| parse
+    unit -.->|"tests"| rewriter
 ```
 
 `report.mjs` imports only `DEFAULTS` from `run.mjs`, to list models in the same order as the runner. The relay does not import anything from `bench/`, so it can be copied back to its live location as one folder.
@@ -172,7 +176,7 @@ The runner resumes on the run key, and the report de-duplicates on the same key 
 | Question | Open |
 | --- | --- |
 | How is a leaked Qwen call turned into a real one? | `relay/parse.mjs`, `parseCall()` and `coerce()` |
-| How does the relay rewrite a stream without delaying plain text? | `relay/toolcall-relay.mjs`, `onContent()` and `partialMarkerSuffix()` in `relay/parse.mjs` |
+| How does the relay rewrite a stream without delaying plain text? | `relay/rewriter.mjs`, `StreamRewriter.onContent()` and `partialMarkerSuffix()` in `relay/parse.mjs` |
 | How are chunked tool-call arguments joined? | `bench/client.mjs`, `chat()` |
 | How is one reply turned into an outcome? | `bench/score.mjs`, `score()` and `detectLeak()` |
 | Which schema rules are checked? | `bench/schema.mjs`, `validate()` (type, required, enum) |
