@@ -5,10 +5,11 @@
 //
 // Usage: node bench/run.mjs [--models a,b] [--conditions direct,relay] [--toolsets small,large]
 //                           [--temps 0.1,0.7] [--runs 5] [--quick] [--out results/raw]
+//                           [--system bench/prompts/strict.txt]
 // Env:   BENCH_OLLAMA_URL (default http://127.0.0.1:11434), BENCH_RELAY_URL (default http://127.0.0.1:11435)
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chat } from './client.mjs';
@@ -37,6 +38,17 @@ export const kvCacheTypeFrom = (env) => env.OLLAMA_KV_CACHE_TYPE?.trim() || 'unk
 
 const list = (s) => String(s).split(',').map((x) => x.trim()).filter(Boolean);
 
+// Reads a replacement system prompt. The file name and a short hash go into every result line,
+// so runs made with different prompts can always be told apart. Throws before any request is sent.
+export function loadSystemPrompt(path) {
+  const full = resolve(path);
+  if (!existsSync(full)) throw new Error(`--system file not found: ${full}`);
+  const text = readFileSync(full, 'utf8').replace(/^﻿/, '').trim();
+  if (!text) throw new Error(`--system file is empty: ${full}`);
+  const sha = createHash('sha256').update(text).digest('hex').slice(0, 12);
+  return { file: basename(full), sha, text };
+}
+
 // Turns CLI arguments into run options. Throws with a readable message on bad input.
 export function parseCli(argv) {
   const { values } = parseArgs({
@@ -44,6 +56,7 @@ export function parseCli(argv) {
     options: {
       models: { type: 'string' }, conditions: { type: 'string' }, toolsets: { type: 'string' },
       temps: { type: 'string' }, runs: { type: 'string' }, quick: { type: 'boolean' }, out: { type: 'string' },
+      system: { type: 'string' },
     },
   });
   const base = values.quick ? { ...DEFAULTS, ...QUICK } : DEFAULTS;
@@ -60,6 +73,8 @@ export function parseCli(argv) {
   for (const t of opts.temps) if (!Number.isFinite(t) || t < 0 || t > 2) throw new Error('--temps must be numbers between 0 and 2');
   if (!Number.isInteger(opts.runs) || opts.runs < 1) throw new Error('--runs must be a whole number of at least 1');
   if (!opts.models.length) throw new Error('--models is empty');
+  // Only set when the flag is given, so runs without it stay exactly as before.
+  if (values.system !== undefined) opts.systemPrompt = loadSystemPrompt(values.system);
   return opts;
 }
 
@@ -124,7 +139,12 @@ export async function runBench(options) {
   }
   log(`Ollama ${ollamaVersion} at ${ollamaUrl}; conditions: ${conditions.join(', ') || 'none'}; out: ${opts.out}`);
 
-  const { system, tasks } = readJson('bench', 'tasks.json');
+  const { system: defaultSystem, tasks } = readJson('bench', 'tasks.json');
+  const system = opts.systemPrompt ? opts.systemPrompt.text : defaultSystem;
+  const promptSha = opts.systemPrompt?.sha;
+  // Empty when the default prompt is used, so those result lines keep their old shape.
+  const promptFields = opts.systemPrompt ? { promptFile: opts.systemPrompt.file, promptSha } : {};
+  if (opts.systemPrompt) log(`System prompt: ${opts.systemPrompt.file} (sha256 ${promptSha})`);
   const toolsets = Object.fromEntries(opts.toolsets.map((t) => [t, readJson('bench', 'tools', `${t}.json`)]));
   mkdirSync(opts.out, { recursive: true });
 
@@ -133,6 +153,11 @@ export async function runBench(options) {
     if (!tag) { log(`\n${model}: not pulled (ollama pull ${model}). Skipping.`); continue; }
     const file = fileFor(opts.out, model);
     const existing = readExisting(file, log);
+    // Resume matches runs by key only, so a file made with another prompt must not be added to.
+    if (existing.runs.some((r) => r.promptSha !== promptSha)) {
+      log(`\n${model}: ${file} holds runs made with a different system prompt. Use another --out folder. Skipping.`);
+      continue;
+    }
     const done = new Set(existing.runs.map(runKey));
     const byCombo = new Map();
     for (const r of existing.runs) byCombo.set(comboKey(r), [...(byCombo.get(comboKey(r)) || []), r]);
@@ -179,7 +204,7 @@ export async function runBench(options) {
               }
               const scored = score(resp, task, toolsets[toolset]);
               const record = {
-                kind: 'run', at: new Date().toISOString(), model, ...key, seed, ...scored,
+                kind: 'run', at: new Date().toISOString(), model, ...key, seed, ...promptFields, ...scored,
                 timings: resp.timings, usage: resp.usage, relayRepaired,
                 ollamaVersion, modelDigest: tag.digest || 'unknown', numCtx: numCtx ?? 'unknown', kvCacheType,
                 outputHash: outputHash(resp), toolCalls: resp.toolCalls, textHead: resp.text.slice(0, 500),
