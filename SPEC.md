@@ -98,7 +98,7 @@ tools/check.cmd, check.ps1    project check
 
 ## Milestones v2 (follow-up studies)
 
-These use their own numbering (M1, M2, ...), separate from the v1 milestones 1 to 6 above. M1 to M4 (relay robustness, `StreamRewriter` refactor, reasoning passthrough, the M4 rerun) are recorded in their commits and in `docs/writeup.md` and are not repeated here. M5 and M6 were specified in chat and never committed, so their entries below are reconstructed from the commits, `results/` and `docs/writeup.md`. Work one milestone at a time; the current one is M8.
+These use their own numbering (M1, M2, ...), separate from the v1 milestones 1 to 6 above. M1 to M4 (relay robustness, `StreamRewriter` refactor, reasoning passthrough, the M4 rerun) are recorded in their commits and in `docs/writeup.md` and are not repeated here. M5 and M6 were specified in chat and never committed, so their entries below are reconstructed from the commits, `results/` and `docs/writeup.md`. Work one milestone at a time. M8 is done, and no later milestone is specified yet.
 
 ### M5. Why mistral answers with text (done, commit `cb9ec73`)
 
@@ -143,11 +143,22 @@ Acceptance checks:
 
 Interview line: "Once I knew the calls were lost inside Ollama, I read the parser and ran one-variable experiments to find exactly which rule threw them away."
 
-### M8. Routing mistral around Ollama's generic tool parser (current)
+### M8. Routing mistral around Ollama's generic tool parser (done, commits `baba1f5` to `34d6236`)
+
+Outcome (details in `results/m8-routing/` and `docs/writeup.md`):
+- **Route B** can't carry tool calls for this model. With Go templates off, it has no `tools` capability, and `/v1` returns HTTP 400 before any model load.
+- **Route A** keeps the prompt byte-identical and delivers the `find_symbol` calls M7 lost. But it drops calls the model writes without `[ARGS]`. Over a same-session control grid, the net result is +4 PASS.
+- **Corrections to the text below,** kept as it was planned:
+  - `OLLAMA_GO_TEMPLATE` was never set; it defaults to true.
+  - Route B is rejected by the capability check before llama-server, so llama.cpp was never read.
+- **Steps added beyond the plan, each with your OK:**
+  - the render check covered all 5 inputs and the M7 Go-order prompt
+  - the grid got a base-model control run (G1)
+  - two follow-ups explained the new drops (`dropped-*.md`, `v1-logprobs-*.md`)
 
 Files: new `bench/modelfiles/mistral-small3.2-ministral.Modelfile`, new `results/m8-routing/` (captures, notes and a small render-check script, like M6's `method-check/`), `docs/writeup.md`.
 
-Background: M7 showed that Ollama 0.40.6 sends mistral-small3.2:24b through the generic parser in `tools/tools.go`. That parser drops any call whose arguments have a top-level `name` key (`tools/tools.go:296-304`) and any call with no arguments object (`:342`), without an error. It is chosen because `OLLAMA_GO_TEMPLATE` is true and the model's config names no parser (`server/routes.go:2910-2923`, `:3282-3285`). The relay cannot repair these calls, because Ollama sends nothing for it to repair. M8 tests two ways around that parser, without changing the relay or Ollama.
+Background: M7 showed that Ollama 0.40.6 sends mistral-small3.2:24b through the generic parser in `tools/tools.go`. That parser drops any call whose arguments have a top-level `name` key (`tools/tools.go:296-304`) and any call with no arguments object (`:342`), without an error. It is chosen because `OLLAMA_GO_TEMPLATE` is true and the model's config names no parser (`server/routes.go:2910-2923`, `:3282-3285`). *Corrected in M8: the variable is not set and only defaults to true (`envconfig/config.go:177-190`, `:317`). With no GGUF chat template, the branch that applies is `server/routes.go:2922`, which gives the same result.* The relay cannot repair these calls, because Ollama sends nothing for it to repair. M8 tests two ways around that parser, without changing the relay or Ollama.
 
 #### What the code says before any run (read from `v0.40.6`, commit `2476d5e`)
 
@@ -167,6 +178,10 @@ Background: M7 showed that Ollama 0.40.6 sends mistral-small3.2:24b through the 
 - llama-server's parser is llama.cpp `b11669` (`LLAMA_CPP_VERSION`), and its source is not in the Ollama repo. Reading it needs a second shallow clone. Ask first.
 - Whether the GGUF has a `tokenizer.chat_template` at all is unknown. Without one, `server/images.go:873-874` warns that responses "may be poorly formatted".
 - The variable is server-wide: while it is false, every model on this machine, OpenCode's included, goes native.
+- *Corrected in M8 step 1, and confirmed live:*
+  - *The GGUF has no `tokenizer.chat_template`. So with the variable false, the model has no `tools` capability (`server/images.go:212-216`, `:451-454`).*
+  - *A request with tools gets HTTP 400 "does not support tools" from the capability check (`server/routes.go:274-276`, `:3581-3584`), before `handleNativeChat` or llama-server is reached. The llama.cpp parser was therefore not needed.*
+  - *Step 6 ran as one live check on a hand-started server instead of a tray restart, because a restart would have installed the downloaded v0.40.8 update (`app/cmd/app/app.go:399-422`).*
 
 #### Steps
 
@@ -190,13 +205,13 @@ Background: M7 showed that Ollama 0.40.6 sends mistral-small3.2:24b through the 
 8. **Add a short M8 section to `docs/writeup.md`:** the two code paths with references, the case tables, the Route A grid compared with M5 strict, and what each route costs (Route A: a derived model and errors in place of empty replies for some bad output; Route B: a server-wide setting and a different prompt). Update the M7 text only where a case answers something.
 
 Acceptance checks:
-- [ ] Every code claim names a file and line at Ollama `v0.40.6`, or at llama.cpp `b11669` for Route B.
-- [ ] Route A cases have byte-identical renders for both models, plus request, raw stream and raw model output.
-- [ ] Each Route B case has its rendered prompt, request and raw stream, and the tray app settings are restored and recorded.
-- [ ] Any ERROR, CUDA error or timeout is reported, never dropped. Route A errors are expected for some cases and are counted separately from crashes.
-- [ ] `results/raw/`, `results/m5-mistral/`, `results/m6-empty/` and `results/m7-parser/` are untouched.
-- [ ] The base model `mistral-small3.2:24b` is unchanged. Whether the derived model is removed afterwards is my call.
-- [ ] The writeup claims no improvement that the Route A grid does not show.
+- [x] Every code claim names a file and line at Ollama `v0.40.6`. llama.cpp `b11669` wasn't needed, because Route B never reaches it.
+- [x] Route A cases have byte-identical renders for both models, plus request, raw stream and raw model output (`route-a/render-check.json`, `route-a/<case>/`).
+- [x] The Route B case has its request and raw stream, and the tray app settings are restored and recorded (`route-b/`, `route-b-results.md`). There is no rendered prompt, because the request is rejected before rendering. `after-show.json` records the missing `tools` capability instead.
+- [x] Any ERROR, CUDA error or timeout is reported, never dropped. The 3 expected parser 500s (`a-c4` and 2 grid runs) are counted as ERROR, separately from crashes, and there were none.
+- [x] `results/raw/`, `results/m5-mistral/`, `results/m6-empty/` and `results/m7-parser/` are untouched (`git diff 1123287 HEAD` on them is empty).
+- [x] The base model `mistral-small3.2:24b` is unchanged: its manifest matches tag digest `5a408ab5...` (`route-a/create-check.json`). The derived model is still installed; removing it is your call.
+- [x] The writeup claims no improvement that the Route A grid does not show (+4 PASS net, with the losses listed).
 
 Interview line: "After finding the rule that dropped the calls, I routed the model to the parser built for its format, proved the prompt was unchanged, and measured what that fixed and what it broke."
 
