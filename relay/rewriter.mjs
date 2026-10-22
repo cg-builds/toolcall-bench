@@ -1,7 +1,7 @@
 // StreamRewriter: the streaming half of the relay as a pure state machine, with no HTTP in it.
 // It takes parsed upstream SSE chunks one at a time and returns the chunks to send to the client.
 // Plain text passes straight through. When the text turns into a leaked "<function=NAME>..." call,
-// the rewriter captures it and sends one proper OpenAI tool_calls chunk instead.
+// the rewriter captures it and sends one proper OpenAI tool_calls chunk instead. Reasoning passes through unchanged.
 import { randomBytes } from 'node:crypto';
 import { parseCall, partialMarkerSuffix } from './parse.mjs';
 
@@ -9,6 +9,13 @@ import { parseCall, partialMarkerSuffix } from './parse.mjs';
 export const DONE = '[DONE]';
 
 const MARKER = '<function=';
+
+// Fields different servers use for thinking text (Ollama sends "reasoning"). The same list as bench/client.mjs.
+const REASONING_FIELDS = ['reasoning', 'reasoning_content', 'thinking'];
+
+function hasReasoning(delta) {
+  return REASONING_FIELDS.some((field) => typeof delta?.[field] === 'string' && delta[field]);
+}
 
 // After a repaired call the model often keeps writing (a closing tag, an explanation of the call).
 // That text is dropped, and past this many characters the stream is ended so the GPU is freed.
@@ -53,12 +60,24 @@ export class StreamRewriter {
       this.sawNative = true;
       this.nativeChunks++;
       out.push(chunk);
-    } else if (typeof delta?.content === 'string' && delta.content) {
-      this.onContent(delta.content, out);
+    } else {
+      const hasContent = typeof delta?.content === 'string' && delta.content;
+      if (hasReasoning(delta)) out.push(this.reasoningOnly(chunk, hasContent));
+      if (hasContent) this.onContent(delta.content, out);
     }
     // A finish_reason alone is not the end: a usage chunk or [DONE] may still follow.
     if (choice.finish_reason && chunk.usage) out.push(...this.end(chunk.usage));
     return out;
+  }
+
+  // Thinking text goes out at once and is never searched for a leaked call: holding it back is what made
+  // the first token late for thinking models, and it is not part of the answer. A chunk that also carries
+  // answer text is sent without it, because that text still has to go through the repair.
+  reasoningOnly(chunk, hasContent) {
+    if (!hasContent) return chunk;
+    const delta = { ...chunk.choices[0].delta };
+    delete delta.content;
+    return { ...chunk, choices: [{ ...chunk.choices[0], delta }] };
   }
 
   // The upstream is done ([DONE], usage, end of body or an error). Flushes what is left exactly once.

@@ -1,0 +1,3 @@
+{"prompt":"what are the next steps on this project","temperature":0.7,"model":"gpt-oss:20b","seed":1,"file":"gpt-oss-20b-01.sse"}
+{"prompt":"Find all GDScript files","temperature":0.7,"model":"gpt-oss:20b","seed":2,"file":"gpt-oss-20b-02.sse"}
+{"prompt":"Run the tests","temperature":0.7,"model":"gpt-oss:20b","seed":3,"file":"gpt-oss-20b-03.sse"}

@@ -42,6 +42,8 @@ The choices an interviewer is most likely to ask about, with the reason for each
 
 **Cost.** Its weaknesses are measured too. In the streaming path it forwards only `content` and `tool_calls` deltas, so reasoning deltas from thinking models are dropped. That is the likely reason first-token time through the relay is much later for gpt-oss:20b (53 ms to 357 ms median) and qwen3.8:27b (120 ms to 557 ms), while total time barely changes. Fixing it is a v2 task.
 
+**Since v1 (milestone M3).** The relay in this repo now goes further than the live copy on purpose: reasoning chunks (`reasoning`, `reasoning_content` or `thinking`) pass through unchanged and are never searched for a leaked call. Three gpt-oss:20b streams recorded for M3 (`test/fixtures/raw-gpt-oss/`) confirm that Ollama sends the field as `reasoning`, and that the v1 relay forwarded none of those chunks. Everything else the relay sends is byte for byte unchanged. The latency figures above come from the v1 relay; the effect of this change on first-token time is pending until the benchmark is run again.
+
 ## 6. Detect repairs from the relay's own counter
 
 **Decision.** For each relay run, `runBench()` reads `/__proxy/health` before and after the request. `relayRepaired` is true when the `repaired` counter went up, `false` when it did not, and `null` when either health call failed.
