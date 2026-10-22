@@ -1,0 +1,8 @@
+data: {"id":"chatcmpl-539","object":"chat.completion.chunk","created":1792700353,"model":"mistral-small3.2-ministral:24b","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"role":"assistant","content":"","tool_calls":[{"id":"call_moauayrt","index":0,"type":"function","function":{"name":"bash","arguments":"{\"command\":\"git log -5 --oneline\",\"description\":\"Show the last 5 commits\"}"}}]},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-539","object":"chat.completion.chunk","created":1792700353,"model":"mistral-small3.2-ministral:24b","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}
+
+data: {"id":"chatcmpl-539","object":"chat.completion.chunk","created":1792700353,"model":"mistral-small3.2-ministral:24b","system_fingerprint":"fp_ollama","choices":[],"usage":{"prompt_tokens":642,"prompt_tokens_details":{"cached_tokens":631},"completion_tokens":27,"total_tokens":669},"timings":{"prompt_n":642,"prompt_ms":31,"prompt_per_token_ms":0.048286604361370715,"prompt_per_second":20709.677419354837,"predicted_n":27,"predicted_ms":527,"predicted_per_token_ms":19.51851851851852,"predicted_per_second":51.23339658444023}}
+
+data: [DONE]
+

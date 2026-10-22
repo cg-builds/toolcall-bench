@@ -1,0 +1,24 @@
+{
+  "case": "d6",
+  "model": "mistral-small3.2:24b",
+  "task": "recent-commits",
+  "toolset": "small",
+  "temperature": 0.7,
+  "seed": 5,
+  "promptFile": "strict.txt",
+  "promptSha": "c2a7724fb161",
+  "url": "http://127.0.0.1:11434/v1/chat/completions",
+  "ollamaVersion": "0.40.6",
+  "modelDigest": "5a408ab55df5c1b5cf46533c368813b30bf9e4d8fc39263bf2a3338cfa3b895b",
+  "startedAt": "2026-10-22T20:19:08.071Z",
+  "totalMs": 578,
+  "status": 200,
+  "headers": {
+    "content-type": "text/event-stream",
+    "date": "Thu, 22 Oct 2026 20:19:08 GMT",
+    "transfer-encoding": "chunked"
+  },
+  "bytes": 1160,
+  "sha256": "31f1159c4d2bc7b24c46dd027485353e354c5829679ab300d71e7b7745c5be8e",
+  "error": null
+}

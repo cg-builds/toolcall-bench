@@ -1,0 +1,8 @@
+data: {"id":"chatcmpl-473","object":"chat.completion.chunk","created":1792700350,"model":"mistral-small3.2-ministral:24b","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-473","object":"chat.completion.chunk","created":1792700350,"model":"mistral-small3.2-ministral:24b","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: {"id":"chatcmpl-473","object":"chat.completion.chunk","created":1792700350,"model":"mistral-small3.2-ministral:24b","system_fingerprint":"fp_ollama","choices":[],"usage":{"prompt_tokens":2020,"prompt_tokens_details":{"cached_tokens":631},"completion_tokens":11,"total_tokens":2031},"timings":{"prompt_n":2020,"prompt_ms":378,"prompt_per_token_ms":0.18712871287128713,"prompt_per_second":5343.915343915344,"predicted_n":11,"predicted_ms":192,"predicted_per_token_ms":17.454545454545453,"predicted_per_second":57.291666666666664}}
+
+data: [DONE]
+
