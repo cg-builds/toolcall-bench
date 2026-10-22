@@ -74,6 +74,7 @@ async function getJson(url) {
 }
 
 // Captures one case. Throws on bad options or an existing case folder, before anything is sent.
+// `tools` (optional, used by bench/probe-parser.mjs) replaces the tool set read from `toolset`.
 export async function captureCase(options) {
   const { caseName, taskId, toolset, temperature, seed, model, systemPrompt, out = DEFAULT_OUT } = options;
   const ollamaUrl = options.ollamaUrl || process.env.BENCH_OLLAMA_URL || 'http://127.0.0.1:11434';
@@ -83,6 +84,7 @@ export async function captureCase(options) {
   if (!Number.isFinite(temperature) || temperature < 0 || temperature > 2) throw new Error('--temp must be a number between 0 and 2');
   if (!Number.isInteger(seed)) throw new Error('--seed must be a whole number');
   if (!model) throw new Error('--model is empty');
+  if (options.tools !== undefined && (!Array.isArray(options.tools) || !options.tools.length)) throw new Error('tools must be a non-empty array');
   const url = new URL('/v1/chat/completions', ollamaUrl);
   if (url.protocol !== 'http:') throw new Error(`only http:// servers are supported, got ${url.protocol}`);
 
@@ -92,7 +94,7 @@ export async function captureCase(options) {
   const dir = join(out, caseName);
   if (existsSync(dir)) throw new Error(`${dir} already exists; captures are never overwritten`);
 
-  const tools = readJson('bench', 'tools', `${toolset}.json`);
+  const tools = options.tools ?? readJson('bench', 'tools', `${toolset}.json`);
   const system = systemPrompt ? systemPrompt.text : defaultSystem;
   const bodyText = JSON.stringify(buildBody(benchRequest({ model, task, tools, temperature, seed, system })));
 
@@ -108,6 +110,7 @@ export async function captureCase(options) {
   writeFileSync(join(dir, 'stream.sse'), res.bytes);
   const meta = {
     case: caseName, model, task: taskId, toolset, temperature, seed,
+    ...(options.tools ? { tools: options.tools.map((t) => t.function.name) } : {}),
     ...(systemPrompt ? { promptFile: systemPrompt.file, promptSha: systemPrompt.sha } : {}),
     url: url.href, ollamaVersion, modelDigest: tag?.digest || 'unknown',
     startedAt, totalMs, status: res.status, headers: res.headers,

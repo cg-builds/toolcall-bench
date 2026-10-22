@@ -1,0 +1,32 @@
+{
+  "case": "c5-next-steps-small-plus-todoread",
+  "model": "mistral-small3.2:24b",
+  "task": "next-steps",
+  "toolset": "small",
+  "temperature": 0.1,
+  "seed": 1,
+  "tools": [
+    "glob",
+    "read",
+    "grep",
+    "list",
+    "bash",
+    "todoread"
+  ],
+  "promptFile": "strict.txt",
+  "promptSha": "c2a7724fb161",
+  "url": "http://127.0.0.1:11434/v1/chat/completions",
+  "ollamaVersion": "0.40.6",
+  "modelDigest": "5a408ab55df5c1b5cf46533c368813b30bf9e4d8fc39263bf2a3338cfa3b895b",
+  "startedAt": "2026-10-22T06:15:04.574Z",
+  "totalMs": 193,
+  "status": 200,
+  "headers": {
+    "content-type": "text/event-stream",
+    "date": "Thu, 22 Oct 2026 06:15:04 GMT",
+    "transfer-encoding": "chunked"
+  },
+  "bytes": 957,
+  "sha256": "7a43536760123b3ee611ac972b5e63ffb65adf7fe543dd2899c6fa6652e30976",
+  "error": null
+}

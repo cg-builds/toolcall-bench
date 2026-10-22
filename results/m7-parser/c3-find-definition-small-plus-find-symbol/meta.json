@@ -1,0 +1,32 @@
+{
+  "case": "c3-find-definition-small-plus-find-symbol",
+  "model": "mistral-small3.2:24b",
+  "task": "find-definition",
+  "toolset": "small",
+  "temperature": 0.1,
+  "seed": 1,
+  "tools": [
+    "glob",
+    "read",
+    "grep",
+    "list",
+    "bash",
+    "find_symbol"
+  ],
+  "promptFile": "strict.txt",
+  "promptSha": "c2a7724fb161",
+  "url": "http://127.0.0.1:11434/v1/chat/completions",
+  "ollamaVersion": "0.40.6",
+  "modelDigest": "5a408ab55df5c1b5cf46533c368813b30bf9e4d8fc39263bf2a3338cfa3b895b",
+  "startedAt": "2026-10-22T06:15:02.700Z",
+  "totalMs": 487,
+  "status": 200,
+  "headers": {
+    "content-type": "text/event-stream",
+    "date": "Thu, 22 Oct 2026 06:15:03 GMT",
+    "transfer-encoding": "chunked"
+  },
+  "bytes": 948,
+  "sha256": "95c03f49ad51cb49266e36a7ee621c729766863115fbbf24ef3db7277079e9b3",
+  "error": null
+}

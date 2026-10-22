@@ -139,7 +139,7 @@ In v1, mistral-small3.2:24b answered with text instead of a tool call in 62 runs
 | asks a question or for a go-ahead | 0 | 0 | 4 | 0 | 2 | 2 | 4 | 4 | 8 |
 | lists steps instead of acting | 2 | 0 | 6 | 0 | 0 | 0 | 4 | 4 | 8 |
 
-Most "no tools" replies come from "Open project.godot", which the model reads as launching the Godot editor. The 22 empty replies used 20 to 33 completion tokens but returned no text and no tool call, so they look like output lost in parsing rather than a choice the model made. M6 confirmed this for the two cases it could reproduce: the model wrote a tool call, and Ollama's `/v1` stream delivered nothing. Why Ollama drops those calls is still open.
+Most "no tools" replies come from "Open project.godot", which the model reads as launching the Godot editor. The 22 empty replies used 20 to 33 completion tokens but returned no text and no tool call, so they look like output lost in parsing rather than a choice the model made. M6 confirmed this for the two cases it could reproduce: the model wrote a tool call, and Ollama's `/v1` stream delivered nothing. M7 found the rule in Ollama's tool parser that drops them.
 
 A stronger system prompt (`bench/prompts/strict.txt`, sha256 `c2a7724fb161`) keeps the v1 text and adds three rules aimed at the first, third and fourth categories: you do have the tools, "open" or "show" a file means read it, and act now without listing steps or asking first. The tasks and tool sets are unchanged. mistral then ran direct on the full grid twice on the same day with the same Ollama 0.40.6, model digest and `q8_0` KV cache: once with the v1 prompt (`results/m5-mistral/baseline/`) and once with the new one (`results/m5-mistral/strict/`), 240 runs each.
 
@@ -182,7 +182,38 @@ Three empty cases were captured with the strict prompt, direct, seed 1, plus the
 | find-definition, large, t=0.7 | not run | text, then a `grep` call, 110 tokens | not reproduced (it was empty in M5 with the same seed) |
 | control: find-definition, small, t=0.1 | `grep{...}`, 41 tokens | the same `grep` call, 41 tokens | PASS, as in M5 |
 
-The first case was empty again on the debug server, which makes three reproductions. In 720 earlier large-set runs, `/v1` delivered `todoread` 27 times, each with a JSON arguments object (`{}` at least), and never delivered `find_symbol`. So the empty replies are tool calls the model did write, lost between model output and the `/v1` stream. Still unknown: which code in Ollama drops them, why `find_symbol` with arguments that fit its schema is dropped while `grep` in the same shape arrives, and whether the missing arguments object is what drops `todoread`.
+The first case was empty again on the debug server, which makes three reproductions. In 720 earlier large-set runs, `/v1` delivered `todoread` 27 times, each with a JSON arguments object (`{}` at least), and never delivered `find_symbol`. So the empty replies are tool calls the model did write, lost between model output and the `/v1` stream. Still unknown after M6, with the answers M7 found:
+- Which code in Ollama drops them. **Answered in M7:** the generic tool parser in `tools/tools.go`.
+- Why `find_symbol` with arguments that fit its schema is dropped while `grep` in the same shape arrives. **Answered in M7:** its arguments have a top-level `name` key, which the parser reads as a wrapper object.
+- Whether the missing arguments object is what drops `todoread`. **Partly answered in M7:** the code cannot parse a call with no arguments object, and a bare `todoread` was dropped with 25 tools and with 6. No M7 case shows the same call with `{}` being delivered.
+
+### Why Ollama drops mistral's tool calls (M7)
+
+Read from the Ollama source at tag `v0.40.6` (commit `2476d5e`), with full notes in `results/m7-parser/code-path.md`. On this machine `OLLAMA_GO_TEMPLATE` is true and the model's config names no parser, so `/v1` renders mistral's Go template and uses the generic parser `tools.NewParser` (`server/routes.go:2910-2923`, `:3282-3285`). The path through it:
+
+- **Start of a call:** the tag is the first text after `.ToolCalls` in the template, here `[TOOL_CALLS]` (`tools/template.go:17-47`). Once it is seen, everything after it stays in the parser's buffer (`tools/tools.go:61-87`).
+- **Tool name:** the whole name that appears earliest in the buffer wins. A buffer that ends in part of a name only waits for more text (`tools/tools.go:168-225`).
+- **Arguments:** the first balanced `{...}` that is valid JSON. If that object has a top-level key `name`, it is taken to be `{"name": ..., "arguments": ...}`, and with no `arguments` or `parameters` key the result is nil (`tools/tools.go:296-304`). With nil arguments, or with no `{` at all, no call is made (`tools/tools.go:135`, `:342`; the TODO at `:230-233` notes the second case).
+- **Output it cannot parse:** for a `[TOOL_CALLS]` tag the buffer is never sent back. At the end of the stream `Content()` returns `""` (`tools/tools.go:394-404`, `server/routes.go:3388-3390`), and `finish_reason` stays `stop` (`openai/openai.go:424-431`). Nothing is logged.
+
+Seven live cases, each changing one thing from an M6 case. mistral-small3.2:24b, strict prompt, t=0.1, seed 1, direct. Each case went through `bench/probe-parser.mjs`, which builds a variant tool set and sends it with `bench/capture.mjs`, so the request is otherwise byte for byte what `bench/run.mjs` sends. For this, `captureCase` got an optional `tools` field; its existing behavior and tests are unchanged. Raw output came from `/api/generate` with the tools JSON in Go key order. A unit test checks that this prompt equals the M6 one exactly. In every case the raw and `/v1` token counts matched. There were no errors, CUDA errors or out-of-memory (`results/m7-parser/results.md`).
+
+| Case | Change | Model wrote (raw) | `/v1` delivered |
+| --- | --- | --- | --- |
+| b0 | none (M6 find-definition, large) | `find_symbol{"name": "spawn_enemy", "kind": "function"}` | nothing, `stop` |
+| b1 | none (M6 next-steps, large) | `todoread` | nothing, `stop` |
+| c1 | `find_symbol` parameter `name` renamed to `symbol` | `find_symbol{"symbol": "spawn_enemy", "kind": "function"}` | **the call, `tool_calls`** |
+| c2 | tool renamed to `lookup_symbol`, `name` kept | `lookup_symbol{"name": "spawn_enemy", "kind": "function"}` | nothing, `stop` |
+| c3 | small set plus `find_symbol` | `find_symbol{"name": "spawn_enemy", "kind": "function"}` | nothing, `stop` |
+| c4 | large set without `todowrite` | `todoread{""}` (a different call) | nothing, `stop` |
+| c5 | small set plus `todoread` | `todoread` | nothing, `stop` |
+
+What is confirmed:
+- **The `name` rule.** b0 and c1 differ only in the parameter name. The model wrote the same call both times, and `/v1` dropped it with `name` and delivered it with `symbol`. c2 shows that the tool's own name plays no part.
+- **Bare calls are dropped.** b1 and c5 drop `todoread` written with no arguments object.
+- **Ruled out:** the shared `todo` prefix (c5 has no `todowrite` and still drops the call) and the large tool set itself (c3 and c5 drop the calls with 6 tools).
+
+`find_symbol` is the only tool in the large set with a parameter called `name`. Every `find_symbol` call the model writes in the expected form therefore hits this rule, which is consistent with `/v1` never delivering one in 720 runs. c4 also showed `/v1` silently dropping an arguments object that is not valid JSON (`{""}`). That fits `tools/tools.go:276-279`, but it is a single case. M7 changes nothing in the relay or in Ollama.
 
 ## Limits
 
@@ -197,7 +228,7 @@ The first case was empty again on the debug server, which makes three reproducti
 
 Ideas for v2, each driven by a failure type seen in v1:
 
-- **mistral NO_CALL.** Done in M5 and measured above; the empty replies are still open. The v1 note follows. Look at the 31 text-only replies from mistral-small3.2:24b and see whether a stronger system prompt or a tool-choice setting fixes them, before any relay work.
+- **mistral NO_CALL.** Done in M5 and measured above; M6 and M7 traced the empty replies to Ollama's tool parser, and nothing is fixed yet. The v1 note follows. Look at the 31 text-only replies from mistral-small3.2:24b and see whether a stronger system prompt or a tool-choice setting fixes them, before any relay work.
 - **mistral WRONG_TOOL.** Most of its wrong calls reach for `bash` to read a file. Test whether clearer tool descriptions in the schema steer it to `read`.
 - **Relay WRONG_TOOL after repair.** The relay could check a repaired call against the task's likely intent, or the benchmark could score multi-turn loops where a wrong first tool can still recover.
 - **Pass reasoning through the relay.** Done in M3 and measured in the M4 rerun above. The v1 note follows. The relay already streams answer text as it arrives and only holds back what could be a tool call. It drops reasoning chunks, though, which is why the first token for gpt-oss:20b through the relay (357 ms median) is no earlier than its total (357 ms). Forwarding reasoning chunks unchanged should bring the first token back near the direct figure, and it would also give agents like OpenCode the thinking text they currently lose.

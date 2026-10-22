@@ -1,0 +1,8 @@
+data: {"id":"chatcmpl-240","object":"chat.completion.chunk","created":1792649702,"model":"mistral-small3.2:24b","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-240","object":"chat.completion.chunk","created":1792649702,"model":"mistral-small3.2:24b","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: {"id":"chatcmpl-240","object":"chat.completion.chunk","created":1792649702,"model":"mistral-small3.2:24b","system_fingerprint":"fp_ollama","choices":[],"usage":{"prompt_tokens":2022,"prompt_tokens_details":{"cached_tokens":1630},"completion_tokens":20,"total_tokens":2042},"timings":{"prompt_n":2022,"prompt_ms":136,"prompt_per_token_ms":0.06726013847675569,"prompt_per_second":14867.64705882353,"predicted_n":20,"predicted_ms":388,"predicted_per_token_ms":19.4,"predicted_per_second":51.54639175257732}}
+
+data: [DONE]
+
