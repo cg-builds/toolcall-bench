@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="428" viewBox="0 0 560 428" role="img" aria-labelledby="chart-title">
+<rect x="0" y="0" width="560" height="428" fill="#fcfcfb"/>
+<text id="chart-title" x="64" y="32" font-family="sans-serif" font-size="18" font-weight="bold" fill="#0b0b0b">Tool-call pass rate by model, direct vs relay</text>
+<text x="64" y="54" font-family="sans-serif" font-size="12" fill="#52514e">Share of runs scored PASS. 480 run(s) in total.</text>
+<rect x="64" y="66" width="12" height="12" rx="2" fill="#2a78d6"/>
+<text x="82" y="76" font-family="sans-serif" font-size="12" fill="#0b0b0b">direct</text>
+<line x1="64" x2="536" y1="372" y2="372" stroke="#a8a7a1" stroke-width="1"/>
+<text x="56" y="376" font-family="sans-serif" font-size="11" text-anchor="end" fill="#52514e">0%</text>
+<line x1="64" x2="536" y1="316" y2="316" stroke="#e4e3df" stroke-width="1"/>
+<text x="56" y="320" font-family="sans-serif" font-size="11" text-anchor="end" fill="#52514e">20%</text>
+<line x1="64" x2="536" y1="260" y2="260" stroke="#e4e3df" stroke-width="1"/>
+<text x="56" y="264" font-family="sans-serif" font-size="11" text-anchor="end" fill="#52514e">40%</text>
+<line x1="64" x2="536" y1="204" y2="204" stroke="#e4e3df" stroke-width="1"/>
+<text x="56" y="208" font-family="sans-serif" font-size="11" text-anchor="end" fill="#52514e">60%</text>
+<line x1="64" x2="536" y1="148" y2="148" stroke="#e4e3df" stroke-width="1"/>
+<text x="56" y="152" font-family="sans-serif" font-size="11" text-anchor="end" fill="#52514e">80%</text>
+<line x1="64" x2="536" y1="92" y2="92" stroke="#e4e3df" stroke-width="1"/>
+<text x="56" y="96" font-family="sans-serif" font-size="11" text-anchor="end" fill="#52514e">100%</text>
+<path class="bar" data-model="gpt-oss:20b" data-condition="direct" d="M160,372 V107.66666666666669 Q160,103.66666666666669 164,103.66666666666669 H200 Q204,103.66666666666669 204,107.66666666666669 V372 Z" fill="#2a78d6"><title>gpt-oss:20b, direct: 95.8% (n=240)</title></path>
+<text x="182" y="97.66666666666669" font-family="sans-serif" font-size="11" text-anchor="middle" fill="#0b0b0b">95.8%</text>
+<text x="182" y="394" font-family="sans-serif" font-size="12" text-anchor="middle" fill="#0b0b0b">gpt-oss:20b</text>
+<path class="bar" data-model="gemma4:26b" data-condition="direct" d="M396,372 V136.83333333333331 Q396,132.83333333333331 400,132.83333333333331 H436 Q440,132.83333333333331 440,136.83333333333331 V372 Z" fill="#2a78d6"><title>gemma4:26b, direct: 85.4% (n=240)</title></path>
+<text x="418" y="126.83333333333331" font-family="sans-serif" font-size="11" text-anchor="middle" fill="#0b0b0b">85.4%</text>
+<text x="418" y="394" font-family="sans-serif" font-size="12" text-anchor="middle" fill="#0b0b0b">gemma4:26b</text>
+</svg>
