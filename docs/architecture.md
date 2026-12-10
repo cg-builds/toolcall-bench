@@ -1,13 +1,13 @@
 # Architecture
 
-Toolcall Bench is three small Node.js programs with no npm dependencies, plus two diagnostic tools. A runner (`bench/run.mjs`) sends coding-agent prompts to local models in Ollama, either directly or through a repair relay (`relay/toolcall-relay.mjs`), scores the first tool call of each reply and appends one JSON line per run to `results/raw/`. A report builder (`bench/report.mjs`) then turns those lines into `summary.md`, `summary.csv` and `chart.svg`. The diagnostic tools (`bench/capture.mjs`, `bench/probe-parser.mjs`) send the runner's request for one case and save the raw reply bytes; they were used for the M6 to M8 studies. Everything runs on one machine against `127.0.0.1`.
+Toolcall Bench is three small Node.js programs with no npm dependencies, plus two diagnostic tools. A runner (`bench/run.mjs`) sends coding-agent prompts to local models in Ollama, either directly or through a repair relay (`relay/toolcall-relay.mjs`), scores the first tool call of each reply and appends one JSON line per run to `results/raw/`. A report builder (`bench/report.mjs`) then turns those lines into `summary.md`, `summary.csv`, `chart.svg` and a one-page `report.html`. The diagnostic tools (`bench/capture.mjs`, `bench/probe-parser.mjs`) send the runner's request for one case and save the raw reply bytes; they were used for the M6 to M8 studies. Everything runs on one machine against `127.0.0.1`.
 
 ## Entry points
 
 | Command | File | What it does |
 | --- | --- | --- |
 | `npm run bench` | `bench/run.mjs` | Runs the benchmark grid and appends to `<out>/<model>.jsonl` (default `results/raw/`) |
-| `npm run report` | `bench/report.mjs` | Reads every `.jsonl` in `--in` (default `results/raw/`) and writes the three outputs to `--out` (default `results/`) |
+| `npm run report` | `bench/report.mjs` | Reads every `.jsonl` in `--in` (default `results/raw/`) and writes the four outputs to `--out` (default `results/`) |
 | `npm run relay` | `relay/toolcall-relay.mjs` | Starts the relay on `127.0.0.1:${QTP_PORT:-11435}` |
 | `node bench/capture.mjs` | `bench/capture.mjs` | Captures one case into `<out>/<case>/` (default `results/m6-empty/`) |
 | `node bench/probe-parser.mjs` | `bench/probe-parser.mjs` | Builds a variant tool set, captures one case with it, and adds a raw `/api/generate` reply (default `results/m7-parser/`) |
@@ -27,7 +27,7 @@ flowchart TB
         relay["Relay<br/>relay/toolcall-relay.mjs<br/>127.0.0.1:11435"]
         report["Report builder<br/>bench/report.mjs"]
         raw[("results/raw/*.jsonl")]
-        out["results/summary.md<br/>summary.csv, chart.svg"]
+        out["results/summary.md<br/>summary.csv, chart.svg, report.html"]
     end
 
     ollama["Ollama<br/>127.0.0.1:11434"]
@@ -73,7 +73,7 @@ flowchart TB
 
     subgraph results["results/"]
         raw[("raw/*.jsonl")]
-        summary["summary.md, summary.csv, chart.svg"]
+        summary["summary.md, summary.csv,<br/>chart.svg, report.html"]
     end
 
     run --> client
@@ -241,6 +241,7 @@ Fixed values in code: the 120 s client timeout (`TIMEOUT_MS` in `bench/client.mj
 | How is "the relay repaired it" detected? | `bench/run.mjs`, the `before` and `after` health calls in `runBench()` |
 | How are duplicates and load runs handled in the report? | `bench/report.mjs`, `loadResults()` and `withoutLoadRuns()` |
 | How is the chart drawn without a library? | `bench/report.mjs`, `renderSvg()` |
+| How is the one-page report built? | `bench/report.mjs`, `renderHtml()` (inline CSS and SVG, no scripts) |
 | How do the tests avoid a live Ollama? | `test/run.test.mjs` and `test/client.test.mjs` (fake servers replaying `test/fixtures/raw`) |
 | How is one case captured byte for byte? | `bench/capture.mjs`, `captureCase()` and `post()` |
 | How are one-variable tool set changes built? | `bench/probe-parser.mjs`, `buildVariant()` and `rawGenerateBody()` |

@@ -8,7 +8,7 @@ The headline result: correct tool-call rate per model, direct to Ollama vs throu
 ## Scope (v1)
 - **Relay:** a copy of `qwen-toolcall-proxy.mjs` as `relay/toolcall-relay.mjs`. Same behavior; ports and log path set by environment variables; logs off by default. The live copy in `~/.config/opencode` is not touched.
 - **Benchmark runner:** `bench/run.mjs` sends each task to each model under each condition and records one result per run.
-- **Report:** `bench/report.mjs` turns raw results into `results/summary.md`, `results/summary.csv` and `results/chart.svg`.
+- **Report:** `bench/report.mjs` turns raw results into `results/summary.md`, `results/summary.csv`, `results/chart.svg` and `results/report.html`.
 - **Write-up:** `README.md` (what it is, how to run, results chart) and `docs/writeup.md` (portfolio piece).
 
 ## Out of scope
@@ -69,7 +69,7 @@ bench/schema.mjs              minimal JSON-schema check: type, required, enum
 bench/tools/small.json        tool set definitions
 bench/tools/large.json
 bench/tasks.json              tasks and their checks
-bench/report.mjs              results/raw/*.jsonl -> summary.md, summary.csv, chart.svg
+bench/report.mjs              results/raw/*.jsonl -> summary.md, summary.csv, chart.svg, report.html
 test/*.test.mjs               unit tests (parse, schema, score, report) with recorded sample responses
 results/raw/                  one JSONL file per model (committed: it is the evidence)
 tools/check.cmd, check.ps1    project check

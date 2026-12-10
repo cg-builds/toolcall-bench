@@ -1,9 +1,9 @@
 // Report builder (SPEC.md, milestone 4). Reads every *.jsonl file in the input folder and writes
-// summary.md, summary.csv and chart.svg to the output folder. Input files are only ever read.
+// summary.md, summary.csv, chart.svg and report.html to the output folder. Input files are only ever read.
 //
 // Usage: node bench/report.mjs [--in results/raw] [--out results]
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DEFAULTS as RUN_DEFAULTS } from './run.mjs';
@@ -310,9 +310,235 @@ export function renderSvg(s) {
   return parts.join('\n') + '\n';
 }
 
+// --- report.html -----------------------------------------------------------------------------
+// One self-contained page: inline CSS, inline SVG, no scripts, no network. Light only, like the chart.
+// Ink chrome; the relay bars take the one chart hue, direct bars are grey, and LEAKED is the only red.
+
+const LABELS = { PASS: 'Pass', WRONG_TOOL: 'Wrong tool', BAD_ARGS: 'Bad args', LEAKED: 'Leaked', NO_CALL: 'No call', ERROR: 'Error' };
+const SEGMENT = { PASS: '#141414', ERROR: '#4d4d4d', WRONG_TOOL: '#8a8a8a', BAD_ARGS: '#b8b8b8', NO_CALL: '#dcdcdc', LEAKED: '#c4242a' };
+const CONDITION_FILL = { direct: '#8a8a8a', relay: '#1d5fbf' };
+const fmtPp = (d) => `${d.toFixed(1)} pp`;
+
+// Shared layout for both bar charts: per model a name row, then one bar row per condition.
+function barLayout(s, valueW) {
+  const W = 498, labelW = 52, head = 20, row = 22, bar = 12, groupGap = 14, axis = 22;
+  const groups = s.byModel.map((m) => ({ m, conds: s.conditions.filter((c) => m.cond[c] && m.cond[c].n) })).filter((g) => g.conds.length);
+  const x0 = labelW, x1 = W - valueW;
+  let y = 0;
+  const placed = groups.map((g) => {
+    const top = y;
+    y += head + g.conds.length * row + groupGap;
+    return { ...g, top, rows: g.conds.map((c, i) => ({ c, y: top + head + i * row + (row - bar) / 2 })) };
+  });
+  const plotH = Math.max(0, y - groupGap);
+  return { W, H: plotH + axis + 4, x0, x1, bar, plotH, placed, x: (pct) => x0 + (pct / 100) * (x1 - x0) };
+}
+
+function axisParts(L) {
+  const out = [];
+  for (let p = 0; p <= 100; p += 25) {
+    const x = L.x(p);
+    out.push(`<line x1="${x}" x2="${x}" y1="0" y2="${L.plotH}" stroke="${p ? '#f0f0f0' : '#d4d4d4'}" stroke-width="1"/>`);
+    out.push(`<text class="tm" x="${x}" y="${L.plotH + 16}" text-anchor="${p === 0 ? 'start' : p === 100 ? 'end' : 'middle'}">${p}%</text>`);
+  }
+  return out;
+}
+
+function groupLabels(L, g) {
+  const out = [`<text class="ti id" x="0" y="${g.top + 13}">${xml(g.m.model)}</text>`];
+  for (const r of g.rows) out.push(`<text class="tm" x="0" y="${r.y + L.bar - 2}">${xml(r.c)}</text>`);
+  return out;
+}
+
+function passRateSvg(s) {
+  const L = barLayout(s, 48);
+  const parts = [`<svg viewBox="0 0 ${L.W} ${L.H}" role="img" aria-label="Pass rate by model, direct and relay">`, ...axisParts(L)];
+  for (const g of L.placed) {
+    parts.push(...groupLabels(L, g));
+    for (const r of g.rows) {
+      const st = g.m.cond[r.c];
+      const w = L.x(st.passRate) - L.x0;
+      const fill = CONDITION_FILL[r.c] || '#141414';
+      parts.push(`<rect class="bar" data-model="${xml(g.m.model)}" data-condition="${xml(r.c)}" x="${L.x0}" y="${r.y}" width="${w.toFixed(1)}" height="${L.bar}" fill="${fill}"><title>${xml(`${g.m.model}, ${r.c}: ${fmtPct(st.passRate)} of ${st.n} runs`)}</title></rect>`);
+      parts.push(`<text class="${r.c === 'direct' ? 'tm' : 'ti'}" x="${(L.x0 + w + 6).toFixed(1)}" y="${r.y + L.bar - 2}">${fmtPct(st.passRate)}</text>`);
+    }
+  }
+  parts.push('</svg>');
+  return parts.join('');
+}
+
+function outcomesSvg(s) {
+  const L = barLayout(s, 4);
+  const parts = [`<svg viewBox="0 0 ${L.W} ${L.H}" role="img" aria-label="Outcome of every run by model and condition">`, ...axisParts(L)];
+  for (const g of L.placed) {
+    parts.push(...groupLabels(L, g));
+    for (const r of g.rows) {
+      const st = g.m.cond[r.c];
+      let acc = 0;
+      for (const o of OUTCOMES) {
+        const k = st.counts[o] || 0;
+        if (!k) continue;
+        const xa = L.x((100 * acc) / st.n), xb = L.x((100 * (acc + k)) / st.n);
+        acc += k;
+        parts.push(`<rect class="seg" data-outcome="${o}" x="${xa.toFixed(1)}" y="${r.y}" width="${(xb - xa).toFixed(1)}" height="${L.bar}" fill="${SEGMENT[o]}" stroke="#ffffff" stroke-width="1"><title>${xml(`${g.m.model}, ${r.c}: ${LABELS[o]} ${k} of ${st.n} (${fmtPct((100 * k) / st.n)})`)}</title></rect>`);
+      }
+    }
+  }
+  parts.push('</svg>');
+  return parts.join('');
+}
+
+function legend(items) {
+  return `<ul class="legend">${items.map(([label, color]) => `<li><span class="sw" style="background:${color}"></span>${xml(label)}</li>`).join('')}</ul>`;
+}
+
+const HTML_CSS = `:root{--ground:#f2f4f7;--surface:#fff;--border:#e6e6e6;--rule:#f0f0f0;--control:#d4d4d4;--text:#0a0a0a;--muted:#6b6b6b;--positive:#2e7d32;--font:"Geist","Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--mono:"Geist Mono","Cascadia Mono",Consolas,ui-monospace,monospace;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--text);font:14px/20px var(--font);-webkit-font-smoothing:antialiased}
+h1,h2,p,dl,dd,figure{margin:0}
+.viewer{height:48px;background:var(--surface);border-bottom:1px solid var(--border)}
+.viewer-in,main{max-width:1136px;margin:0 auto;padding-left:24px;padding-right:24px}
+.viewer-in{height:100%;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-weight:500}
+.viewer-meta{font-size:12px;color:var(--muted)}
+main{padding-top:33px;padding-bottom:48px}
+.head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:24px}
+h1{font-size:24px;line-height:32px;font-weight:600;letter-spacing:-0.01em}
+h2{font-size:16px;line-height:24px;font-weight:600}
+.sub{margin-top:4px;font-size:12px;line-height:16px;color:var(--muted);max-width:80ch}
+.btn{display:inline-flex;align-items:center;height:30px;padding:0 12px;border:1px solid var(--control);border-radius:6px;background:var(--surface);color:var(--text);font-size:12px;font-weight:500;text-decoration:none;white-space:nowrap}
+.btn:hover{background:#f6f6f6}
+a:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{padding:16px 20px}
+.stat dt{font-size:12px;line-height:16px;color:var(--muted)}
+.stat dd{margin-top:6px;font-size:30px;line-height:36px;font-weight:500;letter-spacing:-0.01em;font-variant-numeric:tabular-nums}
+.stat .of{font-size:14px;font-weight:400;color:var(--muted);letter-spacing:0}
+.stat p{margin-top:4px;font-size:12px;line-height:16px;color:var(--muted)}
+.up{color:var(--positive);font-weight:500}
+.nw{white-space:nowrap}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.chart{padding:20px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:12px 0 10px;padding:0;list-style:none;font-size:12px;line-height:16px;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--font);font-size:12px;font-variant-numeric:tabular-nums}
+.ti{fill:var(--text)}.tm{fill:var(--muted)}
+.id{font-family:var(--mono)}
+svg text.id{font-family:var(--mono);font-size:12px}
+.records{margin-top:12px}
+.records-head{padding:16px 20px 12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{padding:0 12px 8px;border-bottom:1px solid var(--border);font-size:12px;line-height:16px;font-weight:500;color:var(--muted);text-align:left;white-space:nowrap}
+td{height:40px;padding:0 12px;border-bottom:1px solid var(--rule);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{padding-left:20px}
+th:last-child,td:last-child{padding-right:20px}
+.r{text-align:right}
+td.id{font-size:13px}
+.zero{color:var(--muted)}
+.foot{margin-top:16px;font-size:12px;line-height:18px;color:var(--muted);max-width:90ch}
+.foot a{color:var(--text)}
+@media (max-width:960px){.charts{grid-template-columns:1fr}.chart svg{max-width:640px}th:first-child,td:first-child{position:sticky;left:0;z-index:1;background:var(--surface);border-right:1px solid var(--rule)}}
+@media (max-width:760px){.viewer-in,main{padding-left:16px;padding-right:16px}main{padding-top:24px}.viewer-meta{display:none}.head{flex-direction:column}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat dd{font-size:24px;line-height:30px}svg text,svg text.id{font-size:17px}}`;
+
+export function renderHtml(s, source = 'results/raw') {
+  const has = (c) => s.conditions.includes(c);
+  const condOf = (m, c) => m.cond[c] || stats([]);
+
+  // Stat 2: the model the relay helped most.
+  let best = null;
+  if (has('direct') && has('relay')) {
+    for (const m of s.byModel) {
+      const d = condOf(m, 'direct'), r = condOf(m, 'relay');
+      if (!d.n || !r.n) continue;
+      const diff = r.passRate - d.passRate;
+      if (diff > 0 && (!best || diff > best.diff)) best = { m, d, r, diff };
+    }
+  }
+  // Stat 3: direct runs that leaked the call as text.
+  const directN = s.byModel.reduce((a, m) => a + condOf(m, 'direct').n, 0);
+  const leakedBy = s.byModel.map((m) => [m.model, condOf(m, 'direct').counts.LEAKED || 0]).filter(([, k]) => k);
+  const leaked = leakedBy.reduce((a, [, k]) => a + k, 0);
+  // Stat 4: relay repairs.
+  const tot = s.byModel.reduce((a, m) => ({ runs: a.runs + m.repairs.relayRuns, rep: a.rep + m.repairs.repaired, ok: a.ok + m.repairs.repairedPassed }), { runs: 0, rep: 0, ok: 0 });
+
+  const stat = (label, value, note) => `<div class="card stat"><dl><dt>${label}</dt><dd>${value}</dd></dl><p>${note}</p></div>`;
+  const statsHtml = [
+    stat('Runs', String(s.runs), `${s.models.length} model${s.models.length === 1 ? '' : 's'}, ${xml(s.conditions.join(' and '))}`),
+    best
+      ? stat('Biggest relay gain', fmtPct(best.r.passRate), `<span class="nw">${xml(best.m.model)}</span>, <span class="up nw">&#9650; ${fmtPp(best.diff)}</span> over ${fmtPct(best.d.passRate)} direct`)
+      : stat('Biggest relay gain', 'None', 'No model passed more often through the relay.'),
+    stat('Leaked as text, direct', `${leaked} <span class="of">of ${directN}</span>`,
+      leaked ? (leakedBy.length === 1 ? `All from <span class="nw">${xml(leakedBy[0][0])}</span>` : `From ${leakedBy.length} models`) : 'No direct run leaked its call.'),
+    stat('Relay repairs', `${tot.rep} <span class="of">of ${tot.runs}</span>`, tot.rep ? `${tot.ok} of the repaired runs passed` : 'The relay repaired no run.'),
+  ].join('');
+
+  const condLegend = s.conditions.map((c) => [c, CONDITION_FILL[c] || '#141414']);
+  const outcomeLegend = OUTCOMES.filter((o) => s.byModel.some((m) => s.conditions.some((c) => m.cond[c] && m.cond[c].counts[o]))).map((o) => [LABELS[o], SEGMENT[o]]);
+
+  const num = (v) => `<td class="r${v === 0 ? ' zero' : ''}">${v}</td>`;
+  const bodyRows = s.byModel.flatMap((m) => s.conditions.filter((c) => m.cond[c].n).map((c) => {
+    const st = m.cond[c];
+    const repaired = c === 'relay' ? m.repairs.repaired : null;
+    return `<tr><td class="id">${xml(m.model)}</td><td>${xml(c)}</td><td class="r">${st.n}</td><td class="r">${fmtPct(st.passRate)}</td>${OUTCOMES.map((o) => num(st.counts[o] || 0)).join('')}${repaired === null ? '<td class="r zero">n/a</td>' : num(repaired)}<td class="r">${fmtMs(m.latency[c].firstTokenMs)}</td></tr>`;
+  })).join('\n');
+
+  const all = (field) => uniq(s.byModel.flatMap((m) => m.repro[field])).join(', ');
+  const flags = s.byModel.filter((m) => m.flags.length).map((m) => `${xml(m.model)}: ${xml(m.flags.join('; '))}`);
+  const skipped = s.unreadable || s.duplicates ? ` Skipped ${s.unreadable} unreadable and ${s.duplicates} duplicate line(s).` : '';
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toolcall Bench report</title>
+<style>
+${HTML_CSS}
+</style>
+</head>
+<body>
+<header class="viewer"><div class="viewer-in"><span class="brand">Toolcall Bench</span><span class="viewer-meta">${s.runs} runs from ${s.files} file(s) in ${xml(source)}</span></div></header>
+<main>
+<div class="head">
+<div><h1>Tool-call pass rate, direct vs relay</h1><p class="sub">How often a local model's first tool call is scored PASS when it talks to Ollama directly, and when the same request goes through the relay that turns calls leaked as text back into tool calls.</p></div>
+<a class="btn" href="summary.csv">Download CSV</a>
+</div>
+<section class="stats" aria-label="Key figures">${statsHtml}</section>
+<section class="charts">
+<figure class="card chart"><h2>Pass rate by model</h2><p class="sub">Share of runs scored PASS.</p>${legend(condLegend)}${passRateSvg(s)}</figure>
+<figure class="card chart"><h2>Outcome of every run</h2><p class="sub">Leaked means the call arrived as plain text instead of a tool call.</p>${legend(outcomeLegend)}${outcomesSvg(s)}</figure>
+</section>
+<section class="card records">
+<div class="records-head"><h2>Results by model and condition</h2><p class="sub">Median first token leaves out each model's first run, which includes the model load.</p></div>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th>Condition</th><th class="r">Runs</th><th class="r">Pass rate</th>${OUTCOMES.map((o) => `<th class="r">${LABELS[o]}</th>`).join('')}<th class="r">Repaired</th><th class="r">First token</th></tr></thead>
+<tbody>
+${bodyRows}
+</tbody>
+</table></div>
+</section>
+<p class="foot">Setup recorded with the runs: Ollama ${xml(all('ollamaVersion'))}, numCtx ${xml(all('numCtx'))}, KV cache ${xml(all('kvCacheType'))}. ${flags.length ? `Flags: ${flags.join('. ')}.` : 'No reproducibility flags.'}${skipped} Built by bench/report.mjs. Full tables in <a href="summary.md">summary.md</a> and <a href="summary.csv">summary.csv</a>.</p>
+</main>
+</body>
+</html>
+`;
+}
+
 // --- entry point -----------------------------------------------------------------------------
 
-// Builds the three outputs. Returns { ok, message, written } and never throws for missing input.
+// The input folder as the page names it: relative to the repo, or just its name when outside it,
+// so the page never carries a machine's own path.
+function sourceLabel(inDir) {
+  const rel = relative(ROOT, inDir);
+  return !rel || rel.startsWith('..') || isAbsolute(rel) ? basename(inDir) : rel.split(sep).join('/');
+}
+
+// Builds the four outputs. Returns { ok, message, written } and never throws for missing input.
 export function writeReport(options = {}) {
   const inDir = resolve(options.in || DEFAULTS.in);
   const outDir = resolve(options.out || DEFAULTS.out);
@@ -320,7 +546,8 @@ export function writeReport(options = {}) {
   if (data.problem) return { ok: false, message: data.problem, written: [] };
   const s = summarize(data);
   mkdirSync(outDir, { recursive: true });
-  const written = [['summary.md', renderMarkdown(s)], ['summary.csv', renderCsv(s)], ['chart.svg', renderSvg(s)]].map(([name, body]) => {
+  const outputs = [['summary.md', renderMarkdown(s)], ['summary.csv', renderCsv(s)], ['chart.svg', renderSvg(s)], ['report.html', renderHtml(s, sourceLabel(inDir))]];
+  const written = outputs.map(([name, body]) => {
     const file = join(outDir, name);
     writeFileSync(file, body);
     return file;

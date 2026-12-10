@@ -15,13 +15,13 @@ Toolcall Bench measures how often local Ollama models make a correct first tool 
 - **Frameworks and libraries:** none. `package.json` has no `dependencies` or `devDependencies`. The code uses `node:http`, `node:fs`, `node:crypto`, `node:path`, `node:url`, `node:util` (`parseArgs`), `node:child_process` (lint only) and the global `fetch`.
 - **Storage:** no database. Results are JSONL files, one per model (`results/raw/*.jsonl`). Captures are plain files (`request.json`, `stream.sse`, `meta.json`).
 - **Models and providers:** a local Ollama server, called on its OpenAI-compatible `/v1/chat/completions` endpoint with `stream: true`. Default models in `bench/run.mjs`: `qwen3-coder:30b`, `qwen3.8:27b`, `gpt-oss:20b`, `mistral-small3.2:24b`. The diagnostic tools default to `mistral-small3.2:24b`. A derived model, `mistral-small3.2-ministral:24b`, is defined by `bench/modelfiles/mistral-small3.2-ministral.Modelfile`.
-- **Testing and tooling:** `node:test` (130 tests in `test/*.test.mjs`), a syntax-only lint (`tools/lint.mjs`, runs `node --check` on every `.mjs` file), and `tools\check.cmd`, which runs lint and tests and ends with `CHECK: PASS` or `CHECK: FAIL`.
+- **Testing and tooling:** `node:test` (136 tests in `test/*.test.mjs`), a syntax-only lint (`tools/lint.mjs`, runs `node --check` on every `.mjs` file), and `tools\check.cmd`, which runs lint and tests and ends with `CHECK: PASS` or `CHECK: FAIL`.
 
 ## Architecture and data flow
 
 `bench/run.mjs` reads the 12 tasks in `bench/tasks.json` and a tool set (`bench/tools/small.json` with 5 tools or `bench/tools/large.json` with 25), and for each model, condition, tool set, temperature, task and seed it sends one streamed chat request. In the `direct` condition the request goes to Ollama on `127.0.0.1:11434`. In the `relay` condition it goes to `relay/toolcall-relay.mjs` on `127.0.0.1:11435`, which forwards the body to Ollama and rewrites the reply stream: text that starts with `<function=NAME>` is held back, parsed against the offered tools and sent on as one OpenAI `tool_calls` chunk.
 
-`bench/client.mjs` joins the streamed chunks into tool calls, text, reasoning, timings and usage, and never throws. `bench/score.mjs` turns that into exactly one outcome (`PASS`, `WRONG_TOOL`, `BAD_ARGS`, `LEAKED`, `NO_CALL` or `ERROR`) based on the first tool call, and the runner appends one line to `results/raw/<model>.jsonl`. `bench/report.mjs` reads those files and writes `summary.md`, `summary.csv` and `chart.svg`. Two diagnostic tools, `bench/capture.mjs` and `bench/probe-parser.mjs`, send the same request body for a single case and save the raw bytes of the reply.
+`bench/client.mjs` joins the streamed chunks into tool calls, text, reasoning, timings and usage, and never throws. `bench/score.mjs` turns that into exactly one outcome (`PASS`, `WRONG_TOOL`, `BAD_ARGS`, `LEAKED`, `NO_CALL` or `ERROR`) based on the first tool call, and the runner appends one line to `results/raw/<model>.jsonl`. `bench/report.mjs` reads those files and writes `summary.md`, `summary.csv`, `chart.svg` and a one-page `report.html`. Two diagnostic tools, `bench/capture.mjs` and `bench/probe-parser.mjs`, send the same request body for a single case and save the raw bytes of the reply.
 
 | Step | Component | Files | Input | Output |
 | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Toolcall Bench measures how often local Ollama models make a correct first tool 
 | 4 | Streaming client | `bench/client.mjs` (`chat`) | SSE stream from Ollama or the relay | `{ toolCalls, text, reasoning, timings, usage, error }` |
 | 5 | Scorer | `bench/score.mjs` (`score`, `detectLeak`), `bench/schema.mjs` (`validate`) | Client result, task, offered tools | One outcome plus `callCount`, `tool`, `args`, `reason`, `leakFormat` |
 | 6 | Evidence store | `bench/run.mjs` (`appendFileSync`) | Scored run plus Ollama version, model digest, `numCtx`, KV cache type | One `run` line per run, one `variation` line per complete combination, in `results/raw/<model>.jsonl` |
-| 7 | Report builder | `bench/report.mjs` (`loadResults`, `summarize`, `render*`) | Every `.jsonl` file in `--in` | `summary.md`, `summary.csv`, `chart.svg` in `--out` |
+| 7 | Report builder | `bench/report.mjs` (`loadResults`, `summarize`, `render*`) | Every `.jsonl` file in `--in` | `summary.md`, `summary.csv`, `chart.svg`, `report.html` in `--out` |
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,7 @@ flowchart LR
     client --> score["5 Scorer<br/>score.mjs, schema.mjs"]
     score --> raw[("6 results/raw/*.jsonl")]
     raw --> report["7 Report builder<br/>bench/report.mjs"]
-    report --> out["summary.md, summary.csv, chart.svg"]
+    report --> out["summary.md, summary.csv,<br/>chart.svg, report.html"]
 ```
 
 **Patterns in the code:**
@@ -54,7 +54,7 @@ flowchart LR
 - **Hold back only a possible marker:** `relay/parse.mjs`. `partialMarkerSuffix()` keeps back just the tail of the text that could still grow into `<function=` or `<tool_call>`, so plain text is not delayed.
 - **Errors as data:** `bench/client.mjs`. `chat()` returns HTTP errors, timeouts (120 s), bad JSON and a missing `[DONE]` in an `error` field instead of throwing, and the scorer maps that to `ERROR`.
 - **Append-only log with resume:** `bench/run.mjs`. `readExisting()` loads the run keys already in a model's file and the loop skips them, so an interrupted run continues where it stopped.
-- **Derived outputs:** `bench/report.mjs`. Every table, the CSV and the chart are computed from the JSONL files, which the report only reads.
+- **Derived outputs:** `bench/report.mjs`. Every table, the CSV, the chart and the report page are computed from the JSONL files, which the report only reads.
 - **One request builder for every sender:** `bench/run.mjs` `benchRequest()` and `bench/client.mjs` `buildBody()` are imported by `bench/capture.mjs`, so a captured request has the same body the benchmark sends.
 - **Repair detection by counter:** `bench/run.mjs` reads the relay's `/__proxy/health` before and after each relay run, and `relayRepaired` is true when `repaired` went up.
 - **Server factory for tests:** `relay/toolcall-relay.mjs`. `createRelay()` returns an `http.Server` that is not listening yet, so tests start it on any port against a fake Ollama.
@@ -77,7 +77,7 @@ All numbers below were rebuilt with `node bench/report.mjs --in <raw folder> --o
 | mistral-small3.2:24b pass rate with a stricter system prompt (M5) | 65.8% with the tasks.json prompt vs 85.4% with `bench/prompts/strict.txt` | direct only, 240 runs each, same day | `results/m5-mistral/baseline/summary.md`, `results/m5-mistral/strict/summary.md` |
 | PASS count with Ollama's `ministral` parser (M8 Route A) | 200 of 240 (derived model) vs 196 of 240 (base model) | direct, strict prompt, back to back; the derived model also had 2 HTTP 500 errors. With nothing changed, an earlier same-day base run and the base control differed in 15 of 240 outcomes, so +4 PASS is within run-to-run noise | `results/m8-routing/grid/base/summary.md`, `results/m8-routing/grid/ministral/summary.md`, `results/m8-routing/grid/comparison.md` |
 
-The full tables (outcomes, tool sets, temperatures, leak formats, variation, latency) are in [results/summary.md](results/summary.md) and [results/summary.csv](results/summary.csv). The method and the M5 to M8 follow-up studies are in [docs/writeup.md](docs/writeup.md).
+The full tables (outcomes, tool sets, temperatures, leak formats, variation, latency) are in [results/summary.md](results/summary.md) and [results/summary.csv](results/summary.csv). [results/report.html](results/report.html) puts the headline figures, both charts and the per-condition table on one page; download it and open it in a browser, since GitHub shows HTML files as source. The method and the M5 to M8 follow-up studies are in [docs/writeup.md](docs/writeup.md).
 
 ## Quickstart
 
@@ -154,7 +154,7 @@ npm run bench
 
 Runner flags: `--models a,b`, `--conditions direct,relay`, `--toolsets small,large`, `--temps 0.1,0.7`, `--runs 5`, `--quick`, `--out <folder>`, `--system <file>`. If Ollama is not reachable it prints a message and exits 1 (verified). If the relay is down, the relay condition is skipped. A model that is not pulled is skipped with a message.
 
-Build the summary, CSV and chart. Verified: rebuilding from the committed `results/raw/` gives byte-identical files.
+Build the summary, CSV, chart and report page. The page is one self-contained file with inline CSS and SVG, no scripts and no network requests. Verified: rebuilding from the committed `results/raw/` gives byte-identical files.
 
 ```bash
 npm run report
@@ -176,7 +176,7 @@ node bench/probe-parser.mjs --case my-probe --task find-definition --base large 
 
 ### Test
 
-Verified: 130 tests pass in about 2 seconds. They replay recorded streams against local fake servers and never call a live Ollama.
+Verified: 136 tests pass in about 2 seconds. They replay recorded streams against local fake servers and never call a live Ollama.
 
 ```bash
 npm test

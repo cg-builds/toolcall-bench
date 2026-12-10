@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadResults, summarize, renderCsv, renderSvg, renderMarkdown, writeReport, csvField, median } from '../bench/report.mjs';
+import { loadResults, summarize, renderCsv, renderSvg, renderMarkdown, renderHtml, writeReport, csvField, median } from '../bench/report.mjs';
 
 const temps = [];
 const tempDir = () => { const d = mkdtempSync(join(tmpdir(), 'report-test-')); temps.push(d); return d; };
@@ -184,11 +184,47 @@ test('SVG parses as XML and has one bar per model and condition', () => {
   for (const f of svg.matchAll(/font-family="([^"]*)"/g)) assert.equal(f[1], 'sans-serif');
 });
 
-test('writeReport writes the three files into --out', () => {
+test('writeReport writes the four files into --out', () => {
   const d = folder({ 'a.jsonl': [run({}), run({ condition: 'relay' })] });
   const out = join(tempDir(), 'nested', 'out');
   const r = writeReport({ in: d, out });
   assert.equal(r.ok, true);
-  assert.deepEqual(readdirSync(out).sort(), ['chart.svg', 'summary.csv', 'summary.md']);
+  assert.deepEqual(readdirSync(out).sort(), ['chart.svg', 'report.html', 'summary.csv', 'summary.md']);
   assert.deepEqual(readdirSync(d), ['a.jsonl'], 'nothing written into the input folder');
+  const html = readFileSync(join(out, 'report.html'), 'utf8');
+  assert.ok(!html.includes(tmpdir()), 'the page does not carry the machine path of the input folder');
+});
+
+test('report.html: escaped names, one bar per model and condition, no scripts or network', () => {
+  const d = folder({
+    'a.jsonl': [
+      run({}), run({ run: 1, outcome: 'LEAKED' }), run({ run: 2, outcome: 'LEAKED' }),
+      run({ condition: 'relay' }), run({ condition: 'relay', run: 1, relayRepaired: true }), run({ condition: 'relay', run: 2, outcome: 'WRONG_TOOL' }),
+      run({ model: 'a<b>&c' }), // only direct: one bar, and a name that needs escaping
+    ],
+  });
+  const s = summarize(loadResults(d));
+  const html = renderHtml(s, 'raw');
+  assert.equal(renderHtml(s, 'raw'), html, 'same input, same bytes');
+  assert.match(html, /^<!DOCTYPE html>/);
+  assert.ok(!html.includes('a<b>&c'), 'model names are escaped');
+  assert.ok(html.includes('a&lt;b&gt;&amp;c'));
+  assert.ok(!/<script|https?:\/\/|@import|<link/i.test(html), 'self-contained');
+  const bars = [...html.matchAll(/<rect class="bar" data-model="([^"]*)" data-condition="([^"]*)"/g)].map((m) => `${m[1]}|${m[2]}`);
+  assert.deepEqual(bars.sort(), ['a&lt;b&gt;&amp;c|direct', 'qwen3-coder:30b|direct', 'qwen3-coder:30b|relay']);
+  for (const svg of html.match(/<svg[\s\S]*?<\/svg>/g)) assert.equal(parseXml(svg).root, 'svg');
+  // Stat cards: direct 1 of 3 passed, relay 2 of 3; 2 leaked of 4 direct runs; 1 repair of 3 relay runs.
+  assert.match(html, /<dt>Biggest relay gain<\/dt><dd>66\.7%<\/dd>/);
+  assert.match(html, /&#9650; 33\.3 pp/);
+  assert.match(html, /<dt>Leaked as text, direct<\/dt><dd>2 <span class="of">of 4<\/span>/);
+  assert.match(html, /<dt>Relay repairs<\/dt><dd>1 <span class="of">of 3<\/span>/);
+  assert.equal((html.match(/<tbody>[\s\S]*<\/tbody>/)[0].match(/<tr>/g) || []).length, 3, 'one table row per model and condition');
+  assert.match(html, /data-outcome="LEAKED"/);
+});
+
+test('report.html with no relay runs says there is no gain', () => {
+  const d = folder({ 'a.jsonl': [run({}), run({ run: 1, outcome: 'NO_CALL' })] });
+  const html = renderHtml(summarize(loadResults(d)));
+  assert.match(html, /<dt>Biggest relay gain<\/dt><dd>None<\/dd>/);
+  assert.match(html, /<dt>Relay repairs<\/dt><dd>0 <span class="of">of 0<\/span>/);
 });
