@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chat } from './client.mjs';
 import { score } from './score.mjs';
+import { addToTally, painter, runLine, tallyTable, wantsColor } from './console.mjs';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 export const readJson = (...p) => JSON.parse(readFileSync(join(ROOT, ...p), 'utf8').replace(/^﻿/, ''));
@@ -130,6 +131,9 @@ export async function runBench(options) {
   const timeoutMs = opts.timeoutMs;
   const kvCacheType = kvCacheTypeFrom(opts.env ?? process.env);
   const summary = { written: 0, skipped: 0, outcomes: {}, ollamaDown: false };
+  // Colour only when printing straight to a terminal; a custom log (tests, files) gets plain text.
+  const paint = painter(opts.color ?? (opts.log ? false : wantsColor()));
+  const tally = new Map();
 
   const version = await getJson(new URL('/api/version', ollamaUrl));
   if (!version) {
@@ -168,7 +172,13 @@ export async function runBench(options) {
     const done = new Set(existing.runs.map(runKey));
     const byCombo = new Map();
     for (const r of existing.runs) byCombo.set(comboKey(r), [...(byCombo.get(comboKey(r)) || []), r]);
-    log(`\n${model} (digest ${tag.digest?.slice(0, 12) || 'unknown'}): ${existing.runs.length} run(s) already in ${file}`);
+    let total = 0;
+    for (const condition of conditions) for (const toolset of opts.toolsets) for (const temperature of opts.temps) {
+      for (const task of tasks) for (let run = 0; run < opts.runs; run++) if (!done.has(runKey({ condition, toolset, temperature, task: task.id, run }))) total++;
+    }
+    let index = 0;
+    const taskWidth = Math.max(...tasks.map((t) => t.id.length)) + (opts.runs > 1 ? ` #${opts.runs - 1}`.length : 0);
+    log(`\n${paint.bold(model)} (digest ${tag.digest?.slice(0, 12) || 'unknown'}): ${existing.runs.length} run(s) already in ${file}, ${total} to run`);
 
     let numCtx = null; // read from /api/ps once the model is loaded
     for (const condition of conditions) {
@@ -206,7 +216,7 @@ export async function runBench(options) {
                 const ps = (await getJson(new URL('/api/ps', ollamaUrl)))?.models || [];
                 const loaded = ps.find((m) => m.name === tag.name || m.model === tag.name);
                 numCtx = Number.isInteger(loaded?.context_length) ? loaded.context_length : 'unknown';
-                if (numCtx !== NUM_CTX) log(`  WARNING: ${model} is loaded with num_ctx ${numCtx}, not ${NUM_CTX}. Set OLLAMA_CONTEXT_LENGTH=${NUM_CTX} and restart Ollama.`);
+                if (numCtx !== NUM_CTX) log(`  ${paint.yellow('WARNING:')} ${model} is loaded with num_ctx ${numCtx}, not ${NUM_CTX}. Set OLLAMA_CONTEXT_LENGTH=${NUM_CTX} and restart Ollama.`);
               }
               const scored = score(resp, task, toolsets[toolset]);
               const record = {
@@ -220,8 +230,11 @@ export async function runBench(options) {
               byCombo.set(comboKey(record), [...(byCombo.get(comboKey(record)) || []), record]);
               summary.written++;
               summary.outcomes[scored.outcome] = (summary.outcomes[scored.outcome] || 0) + 1;
-              const repaired = relayRepaired ? ' (repaired)' : '';
-              log(`  ${condition} ${toolset} t=${temperature} ${task.id} #${run} ${scored.outcome}${repaired} ${resp.timings.totalMs} ms${resp.error ? ` (${resp.error})` : ''}`);
+              addToTally(tally, model, condition, scored.outcome, relayRepaired);
+              log(runLine({ taskWidth }, {
+                paint, i: ++index, total, condition, toolset, temperature, task: opts.runs > 1 ? `${task.id} #${run}` : task.id,
+                outcome: scored.outcome, repaired: relayRepaired, ms: resp.timings.totalMs, error: resp.error,
+              }));
             }
             // Variation line once every run of this combination is in the file.
             const ck = comboKey({ condition, toolset, temperature, task: task.id });
@@ -239,6 +252,8 @@ export async function runBench(options) {
   }
   const counts = Object.entries(summary.outcomes).map(([k, v]) => `${k} ${v}`).join(', ') || 'none';
   log(`\nDone: ${summary.written} run(s) written, ${summary.skipped} already present. Outcomes: ${counts}`);
+  const table = tallyTable(tally, paint);
+  if (table.length) log(['', ...table].join('\n'));
   return summary;
 }
 
