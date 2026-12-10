@@ -2,11 +2,18 @@
 
 Toolcall Bench measures how often local Ollama models make a correct first tool call on short coding-agent tasks, sent directly to Ollama and through a small relay that rebuilds Qwen tool calls leaked as text. Every published number is rebuilt by one command from append-only JSONL files committed in `results/`, and the whole project runs on Node.js built-ins with no npm dependencies.
 
-<!-- Restore once the video exists:
 ## Demo
 
-**2-minute walkthrough:** [Watch on Loom](TODO-LOOM-URL)
--->
+[![Toolcall Bench explainer: a live run of qwen3-coder:30b direct and through the relay, a leaked call replayed through the relay, and the report page](docs/media/toolcall-bench-explainer-preview.webp)](docs/media/toolcall-bench-explainer.mp4)
+
+**47-second explainer:** [docs/media/toolcall-bench-explainer.mp4](docs/media/toolcall-bench-explainer.mp4) (1920x1080, no sound, with captions).
+
+The benchmark run in the video is live: `node bench/run.mjs --models qwen3-coder:30b --conditions direct,relay --quick` (12 tasks, small tool set, t=0.1, one seed) on Ollama 0.40.21 with `OLLAMA_CONTEXT_LENGTH=16384`, through `relay/toolcall-relay.mjs`, written to a scratch folder that is not committed. In that run 4 of 12 passed directly and 8 of 12 through the relay; the published figures come from the 1,920 committed runs, not from this one. The side by side replays the recorded stream `test/fixtures/raw/qwen3-coder-01-leaked.sse` chunk by chunk through the relay's `StreamRewriter`; the "holding back" note is a label added for the video. The report scene is the real output of `node bench/report.mjs` and the generated `results/report.html`.
+
+| | |
+| --- | --- |
+| ![A live run: per-run outcomes, then the tally by condition](docs/img/bench-run.png) | ![A leaked qwen3-coder call as text, and the same stream as one tool call through the relay](docs/img/relay-repair.png) |
+| ![The generated report page](docs/img/report.png) | |
 
 ## Tech stack
 
