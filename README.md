@@ -2,9 +2,11 @@
 
 Toolcall Bench measures how often local Ollama models make a correct first tool call on short coding-agent tasks, sent directly to Ollama and through a small relay that rebuilds Qwen tool calls leaked as text. Every published number is rebuilt by one command from append-only JSONL files committed in `results/`, and the whole project runs on Node.js built-ins with no npm dependencies.
 
+<!-- Restore once the video exists:
 ## Demo
 
 **2-minute walkthrough:** [Watch on Loom](TODO-LOOM-URL)
+-->
 
 ## Tech stack
 
