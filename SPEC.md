@@ -141,8 +141,6 @@ Acceptance checks:
 - [x] `results/raw/`, `results/m5-mistral/` and `results/m6-empty/` are untouched (append only rule).
 - [x] The writeup claims no cause that no captured file or code reference shows.
 
-Interview line: "Once I knew the calls were lost inside Ollama, I read the parser and ran one-variable experiments to find exactly which rule threw them away."
-
 ### M8. Routing mistral around Ollama's generic tool parser (done, commits `baba1f5` to `34d6236`)
 
 Outcome (details in `results/m8-routing/` and `docs/writeup.md`):
@@ -213,9 +211,7 @@ Acceptance checks:
 - [x] The base model `mistral-small3.2:24b` is unchanged: its manifest matches tag digest `5a408ab5...` (`route-a/create-check.json`). The derived model is still installed; removing it is your call.
 - [x] The writeup claims no improvement that the Route A grid does not show (+4 PASS net, with the losses listed).
 
-Interview line: "After finding the rule that dropped the calls, I routed the model to the parser built for its format, proved the prompt was unchanged, and measured what that fixed and what it broke."
-
-Work on branch `m8-routing`, cut from `m7-ollama-parser`. Do not push. This touches 3 files plus a results folder; per AGENTS.md, list every file and wait for my OK before writing code.
+Work on branch `m8-routing`, cut from `m7-ollama-parser`. This touches 3 files plus a results folder.
 
 ## Done means
 - `npm run bench -- --quick` finishes against a running Ollama and writes results.

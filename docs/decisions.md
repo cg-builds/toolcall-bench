@@ -1,6 +1,6 @@
 # Design decisions
 
-The choices an interviewer is most likely to ask about, with the reason for each and what it costs. The structure itself is in [architecture.md](architecture.md).
+The key design choices, with the reason for each and what it costs. The structure itself is in [architecture.md](architecture.md).
 
 ## 1. No npm dependencies
 
